@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 import api.main as main
 from api.job_parser import extract_requirements
 from api.main import app
-from api.retrieval_backends import LocalRetrievalBackend
+from api.retrieval_backends import FallbackRetrievalBackend, LocalRetrievalBackend
 from api.semantic import ItemReview, ReviewResult, SemanticReview
 
 client = TestClient(app)
@@ -195,3 +195,28 @@ def test_exclusion_contract_is_checked(reviewer: MagicMock, corruption: str) -> 
         result = result.model_copy(update={"status": "supported"})
     reviewer.return_value.refine.return_value = (result, 100, 100, 0.00006)
     assert send().status_code == 502
+
+
+def test_discussion_uses_one_prepared_profile_snapshot(
+    reviewer: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    primary = MagicMock()
+    primary.active_version_id.return_value = "reviewed-version"
+    primary.load_version_corpus.return_value = LocalRetrievalBackend().load_corpus("demo-thomas")
+    monkeypatch.setattr(
+        main, "RETRIEVAL_BACKEND", FallbackRetrievalBackend(primary, LocalRetrievalBackend())
+    )
+    assert send().status_code == 200
+    primary.load_version_corpus.assert_called_once_with("demo-thomas", "reviewed-version")
+
+
+def test_old_analysis_cache_entries_expire_without_breaking_new_results(
+    reviewer: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(main, "MAX_ANALYSES", 1)
+    first = client.post("/v1/analyze", json={"job_text": JOB}).json()["analysis_id"]
+    second = client.post("/v1/analyze", json={"job_text": JOB}).json()["analysis_id"]
+    assert client.get(f"/v1/analyses/{first}").status_code == 404
+    assert client.get(f"/v1/analyses/{second}").status_code == 200
