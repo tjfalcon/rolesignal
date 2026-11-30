@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { detectSkills } from "@/lib/skills";
 import { forgetSession, readSession, saveSession } from "@/lib/session";
 
@@ -62,6 +62,7 @@ export default function ProfileManager() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [restored, setRestored] = useState(false);
+  const connection = useRef(0);
 
   useEffect(() => {
     const saved = readSession<string>("profile-admin");
@@ -72,10 +73,12 @@ export default function ProfileManager() {
     setRestored(true);
     const timer = window.setInterval(() => {
       if (!readSession<string>("profile-admin")) {
+        connection.current++;
         setToken(""); setProfile(null); setVersion(null);
+        setBusy(false);
       }
     }, 60_000);
-    return () => window.clearInterval(timer);
+    return () => { window.clearInterval(timer); connection.current++; };
   }, []);
 
   useEffect(() => {
@@ -101,18 +104,23 @@ export default function ProfileManager() {
   }
 
   async function connect(adminToken = token) {
+    const attempt = ++connection.current;
     setBusy(true);
     setMessage("");
     try {
       const loaded = await api<Profile>("/v1/profiles/demo-thomas", undefined, adminToken);
-      setProfile(loaded);
       const selected = loaded.versions.find((item) => item.id === loaded.active_resume_version_id);
-      if (selected) await loadVersion(selected.id, adminToken);
+      const loadedVersion = selected
+        ? await api<Version>(`/v1/resume-versions/${selected.id}`, undefined, adminToken) : null;
+      if (attempt !== connection.current) return;
+      setProfile(loaded); setVersion(loadedVersion);
+      setEditingId(null); setEvidenceForm(emptyEvidence); setExcludedTags([]);
       setMessage("Profile loaded. This browser session expires after eight hours of inactivity.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to load profile");
+      if (attempt === connection.current)
+        setMessage(error instanceof Error ? error.message : "Unable to load profile");
     } finally {
-      setBusy(false);
+      if (attempt === connection.current) setBusy(false);
     }
   }
 
@@ -320,6 +328,7 @@ export default function ProfileManager() {
         </div>
       )}
       {token && <button type="button" className="discussButton" onClick={() => {
+        connection.current++; setBusy(false);
         forgetSession("profile-admin"); setToken(""); setProfile(null); setVersion(null);
         setMessage("Administrator token forgotten in this browser.");
       }}>Forget administrator token</button>}
