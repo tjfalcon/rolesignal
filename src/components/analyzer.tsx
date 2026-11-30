@@ -60,6 +60,7 @@ interface FitAnalysis {
     model: string | null;
     input_tokens: number;
     output_tokens: number;
+    validation_warnings?: number;
   };
 }
 
@@ -227,7 +228,7 @@ export default function Analyzer() {
           <>
             <div className="scorecard">
               <span className="reviewStatus">{analysis.metrics.analysis_method === "ai"
-                ? `AI review completed · ${analysis.metrics.model === "gpt-6.1-terra" ? "Terra" : "Luna"}`
+                ? `AI review completed · ${analysis.metrics.model === "gpt-6.1-terra" ? "Terra" : "Luna"}${analysis.metrics.validation_warnings ? " · source review needed" : ""}`
                 : reviewedItems.length
                   ? `Rules-based initial review · ${reviewedItems.length} items discussed with AI`
                   : "Rules-based review · AI not used"}</span>
@@ -239,7 +240,8 @@ export default function Analyzer() {
               </div>
               <p>{coverage}% evidence coverage across {assessed} assessed work items.
                 This is not a job-match score. Confirmation items are shown separately.</p>
-              {analysis.metrics.analysis_method !== "ai" && <p className="reviewNotice">{analysis.limitations[1]}</p>}
+              {(analysis.metrics.analysis_method !== "ai" || !!analysis.metrics.validation_warnings)
+                && <p className="reviewNotice">{analysis.limitations[1]}</p>}
             </div>
             <details className="sectionSummary">
               <summary>{analysis.sections.length} source sections detected</summary>

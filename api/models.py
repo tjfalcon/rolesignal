@@ -171,6 +171,7 @@ class AnalysisMetrics(BaseModel):
     model: str | None = None
     input_tokens: int = 0
     output_tokens: int = 0
+    validation_warnings: int = 0
 
 
 class AnalyzeRequest(BaseModel):

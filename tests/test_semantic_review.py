@@ -5,7 +5,7 @@ import pytest
 from api.analyzer import analyze_job, load_corpus
 from api.job_parser import extract_requirements
 from api.models import AssessmentStatus, CandidateEvidence, JobSection, RequirementType
-from api.semantic import ReviewResult, SemanticReview, validate_review
+from api.semantic import ReviewResult, SemanticReview, validate_review, validate_review_items
 
 JOB = "Responsibilities\nBuild and integrate AI capabilities into products."
 EVIDENCE = CandidateEvidence(
@@ -173,3 +173,35 @@ def test_confirmation_items_do_not_reduce_work_evidence_coverage() -> None:
     assert analysis.metrics.evidence_coverage == 1
     assert not any("remote" in text for text in analysis.ranked_gaps)
     assert load_corpus("demo-thomas")
+
+
+def test_one_bad_citation_cannot_discard_valid_ai_or_restore_lexical_support() -> None:
+    sections, _ = extract_requirements(
+        JOB + "\nBuild working knowledge of medical device quality systems."
+    )
+    good = review().requirements[0]
+    bad = review(text="Build working knowledge of medical device quality systems.").requirements[0]
+    bad.citations[0].quote = "Invented medical device experience"
+    requirements, assessments, warnings = validate_review_items(
+        SemanticReview(requirements=[good, bad]),
+        sections,
+        [EVIDENCE],
+    )
+    assert len(requirements) == 2
+    assert warnings == 1
+    assert assessments[0].status == AssessmentStatus.SUPPORTED
+    assert assessments[1].status == AssessmentStatus.UNKNOWN
+    assert not assessments[1].citations
+
+
+def test_nonrequirements_and_duplicate_items_are_not_retained_as_gaps() -> None:
+    sections, _ = extract_requirements(JOB)
+    good = review().requirements[0]
+    heading = review(text="What You'll Be Doing").requirements[0]
+    requirements, _, warnings = validate_review_items(
+        SemanticReview(requirements=[good, good, heading]),
+        sections,
+        [EVIDENCE],
+    )
+    assert len(requirements) == 1
+    assert warnings == 2

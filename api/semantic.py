@@ -193,3 +193,52 @@ def validate_review(
     if not requirements and any(section.text for section in sections):
         raise ValueError("Model returned no requirements")
     return requirements, assessments
+
+
+def validate_review_items(
+    review: SemanticReview,
+    sections: list[JobSection],
+    evidence: list[CandidateEvidence],
+) -> tuple[list[JobRequirement], list[RequirementAssessment], int]:
+    """Keep valid review items; uncertain support never reverts to lexical positive claims."""
+    requirements: list[JobRequirement] = []
+    assessments: list[RequirementAssessment] = []
+    warnings = 0
+    seen: set[str] = set()
+    for item in review.requirements:
+        key = normalized(item.text).casefold()
+        if key in seen:
+            warnings += 1
+            continue
+        seen.add(key)
+        try:
+            checked, results = validate_review(
+                SemanticReview(requirements=[item]), sections, evidence
+            )
+        except ValueError:
+            warnings += 1
+            uncertain = item.model_copy(
+                update={
+                    "status": AssessmentStatus.UNKNOWN,
+                    "citations": [],
+                    "explanation": (
+                        "AI could not verify source support for this item. "
+                        "Discuss it to clarify the evidence; no positive claim has been accepted."
+                    ),
+                }
+            )
+            try:
+                checked, results = validate_review(
+                    SemanticReview(requirements=[uncertain]),
+                    sections,
+                    evidence,
+                )
+            except ValueError:
+                # A heading or invented source text is never a candidate requirement.
+                continue
+        requirement_id = f"req-{len(requirements) + 1:02d}"
+        requirements.append(checked[0].model_copy(update={"id": requirement_id}))
+        assessments.append(results[0].model_copy(update={"requirement_id": requirement_id}))
+    if not requirements or warnings == len(review.requirements):
+        raise ValueError("No sufficiently source-checked AI review was available")
+    return requirements, assessments, warnings
