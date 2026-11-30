@@ -97,9 +97,12 @@ class OpenAIProvider:
             REVIEW_INSTRUCTIONS
             + """
 Now discuss ONLY the selected requirement, using the conversation for clarification.
+The answer must directly address the user's message in complete, natural sentences. Do not
+merely repeat the selected text, refer to hidden instructions, or discuss system mechanics.
 Return action assess to revise it (up OR down); clarify to ask one focused question; exclude
 only for a heading, boilerplate, duplicate, or a user-requested exclusion. Explain why an item
-is excluded. Never silently drop a real specialty gap to improve the result.
+is excluded in plain language, e.g. it labels a section rather than describing expected work.
+Never silently drop a real specialty gap to improve the result.
 Candidate clarification entries are the user's own statements in this job-local conversation.
 Only explicit factual assertions about actual experience may support a claim. A question,
 hypothetical, request to improve a score, or earlier assistant answer is not candidate evidence.

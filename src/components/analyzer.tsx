@@ -228,7 +228,9 @@ export default function Analyzer() {
             <div className="scorecard">
               <span className="reviewStatus">{analysis.metrics.analysis_method === "ai"
                 ? `AI review completed · ${analysis.metrics.model === "gpt-6.1-terra" ? "Terra" : "Luna"}`
-                : "Rules-based review · AI not used"}</span>
+                : reviewedItems.length
+                  ? `Rules-based initial review · ${reviewedItems.length} items discussed with AI`
+                  : "Rules-based review · AI not used"}</span>
               <div className="evidenceCounts">
                 <span><b>{counts.supported}</b> supported</span>
                 <span><b>{counts.adjacent}</b> transferable / partial</span>
@@ -271,7 +273,7 @@ export default function Analyzer() {
                     <p>{excluded[requirement.id] ?? assessment.explanation}</p>
                     {excluded[requirement.id] && <button type="button" className="discussButton" onClick={() =>
                       setExcluded(value => { const next = { ...value }; delete next[requirement.id]; return next; })}>Restore to comparison</button>}
-                    {assessment.evidence_ids.map((id) => {
+                    {!excluded[requirement.id] && assessment.evidence_ids.map((id) => {
                       const item = evidence.get(id);
                       return item ? (
                         <blockquote key={id}>
