@@ -30,7 +30,7 @@ The web interface offers **grounded AI review**, with Luna selected by default a
 
 ## Original retrieval baseline
 
-| Check | Current result |
+| Check | Recorded baseline result |
 |---|---:|
 | Golden retrieval cases | 30 |
 | Recall@5 | 100% (30/30) |
@@ -47,37 +47,30 @@ retrieval, and paraphrase stress cases.
 The active [core signal track](https://github.com/tjfalcon/rolesignal/issues/41) starts with a
 [draft fit rubric](docs/FIT_RUBRIC.md) and a [whole-job baseline report](evals/CORE_FIT_BASELINE.md).
 Its 12 authored synthetic jobs cover proposed strong, plausible, stretch, poor, incomplete,
-conflicting, and hard-negative cases. All labels await Thomas's review. The current API has no
-overall fit verdict, and the report records that absence explicitly. It also exposes cases where
-valid citation IDs accompany unsupported conclusions, including CUDA kernel work cited to
-commerce experience and production Python duration inferred from prototypes.
+conflicting, and hard-negative cases. Individual review records distinguish Thomas-reviewed
+judgments from draft proposals. The current API has no
+overall fit verdict. The saved report records earlier cases where valid citation IDs accompanied
+unsupported conclusions, including CUDA kernel work cited to commerce experience and production
+Python duration inferred from prototypes. The [current architecture review](docs/ARCHITECTURE.md#status-next-feature-and-verification)
+records a fresh offline check; the saved report remains historical evidence.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  Browser[Next.js analysis + profile editor] --> API[FastAPI API]
-  API --> Profiles[Active resume version]
-  API --> Sections[Section detection + provenance]
-  Sections --> Extract[Typed requirement extraction]
-  Extract --> Select{DATABASE_URL configured?}
-  Select -->|Yes| PG[(Neon or local PostgreSQL)]
-  PG --> FTS[Full-text ranking]
-  PG --> Vector[pgvector ranking]
-  FTS --> Fuse[Reciprocal-rank fusion]
-  Vector --> Fuse
-  Select -->|No or unavailable| Fixture[Sanitized fixture corpus]
-  Fixture --> Local[Local lexical + hashed-vector ranking]
-  Local --> Fuse
-  Fuse --> Assess[Grounded assessment policy]
-  Assess --> Contract[Pydantic FitAnalysis]
-  Contract --> Browser
-```
+See the canonical [executive overview and engineering HLD](docs/ARCHITECTURE.md) for both the
+implemented demo and the remaining core release work.
 
-Candidate profiles, immutable résumé versions, evidence, source locators, and deterministic test
-embeddings are stored in PostgreSQL. Job submissions and completed analyses remain transient: the
-API keeps only a bounded in-process analysis cache. There is still no public résumé-upload
-endpoint. See [the full runtime and data-flow diagrams](docs/ARCHITECTURE.md).
+The **Architecture** tab renders those same diagrams, explains the AI harness and verification
+boundaries, and shows a GitHub-backed roadmap. Current-system diagrams update at build time;
+roadmap titles, issue status and core order refresh through a one-hour, demand-driven server cache.
+The visible tab checks at most hourly and labels stale/fallback snapshots. Planned and partially
+implemented scope have distinct styles; GitHub closure alone is not evidence that a feature shipped.
+
+Next.js client components call FastAPI directly. The rules baseline uses hybrid retrieval; an
+explicitly requested AI review instead reviews the full selected public evidence snapshot and
+returns source-checked proposals. Item discussions revise the browser result without updating
+the cached server result or global profile. PostgreSQL persists candidate profiles, immutable
+résumé versions and evidence; the API caches at most 50 initial analyses per process. The browser
+also retains job/result/discussion data in expiring localStorage. There is no résumé-upload endpoint.
 See [section-aware ingestion](docs/SECTION_INGESTION.md) for the classification and exclusion
 policy.
 
@@ -90,10 +83,14 @@ policy.
 | Vercel production | Neon PostgreSQL FTS + pgvector + RRF | Active; migrations run before deployment |
 | Vercel previews | Shared Neon `preview` branch | Active; migration runs before preview build |
 
+Hosted branch settings above are previously recorded deployment configuration; they were not
+rechecked during the 2026-11-30 architecture refresh.
+
 The deployed application queries Neon through its pooled runtime URL. Alembic uses the direct
-unpooled URL during Vercel builds. If a runtime database query fails, the public demo can fall back
-to the packaged fixtures for the two known demo profiles; a legitimate empty or unknown profile
-never silently receives another candidate's evidence.
+unpooled URL during Vercel builds. If the initial version/corpus load fails, the public demo can
+fall back to packaged fixtures for the two known demo profiles. Once PostgreSQL is pinned, a failed
+search returns no matches; a legitimate empty or unknown profile never silently receives another
+candidate's evidence.
 
 Vercel's Neon integration is connected to Production only, with automatic preview branch creation
 disabled. Preview-only secret `DATABASE_URL` and `DATABASE_URL_UNPOOLED` values point to the persistent
@@ -114,7 +111,7 @@ Core public models live in [`api/models.py`](api/models.py): `CandidateEvidence`
 
 ## Run locally
 
-Requires Node.js 22+ and Python 3.12+.
+Requires Node.js 22.12+ and Python 3.12+.
 
 ```bash
 npm ci

@@ -11,9 +11,11 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:session": "node --experimental-strip-types --test tests/session-storage.test.mjs",
+    "test:roadmap": "node --experimental-strip-types --test tests/architecture-roadmap.test.mjs",
     "test:dictation": "node --experimental-strip-types --test tests/dictation.test.mjs"
   },
   "dependencies": {
+    "mermaid": "^12.4.0",
     "next": "^16.3.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"
