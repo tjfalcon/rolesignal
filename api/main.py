@@ -1,10 +1,13 @@
+import hashlib
 import logging
 import os
 import secrets
 import time
 import uuid
-from collections import OrderedDict
-from collections.abc import Awaitable, Callable
+from collections import OrderedDict, deque
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
+from threading import BoundedSemaphore, Lock
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
@@ -12,14 +15,22 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import Response
 
 from api.analyzer import analyze_job
+from api.job_parser import classify_category, classify_requirement_type, extract_requirements
 from api.models import (
+    AnalysisMetrics,
     AnalyzeRequest,
+    AssessmentStatus,
+    CandidateEvidence,
     CandidateProfileDetail,
     EvidenceCreate,
     EvidenceUpdate,
     FitAnalysis,
     HealthResponse,
+    Importance,
     ManagedEvidence,
+    RefineRequest,
+    RefineResponse,
+    RequirementAssessment,
     ResumeVersionCreate,
     ResumeVersionDetail,
 )
@@ -33,7 +44,14 @@ from api.profile_service import (
     create_profile_service,
     require_profile_service,
 )
-from api.retrieval_backends import RetrievalBackend, create_retrieval_backend
+from api.providers import OpenAIProvider
+from api.retrieval_backends import (
+    FallbackRetrievalBackend,
+    RetrievalBackend,
+    create_retrieval_backend,
+)
+from api.semantic import ReviewedRequirement, SemanticReview, normalized, validate_review
+from api.skills import detect_skills
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger("rolesignal")
@@ -41,6 +59,27 @@ RETRIEVAL_BACKEND: RetrievalBackend = create_retrieval_backend()
 PROFILE_SERVICE: ProfileService | None = create_profile_service()
 ANALYSES: OrderedDict[str, FitAnalysis] = OrderedDict()
 MAX_ANALYSES = 50
+AI_SLOTS = BoundedSemaphore(2)
+AI_CALLS: deque[float] = deque()
+AI_LOCK = Lock()
+
+
+@contextmanager
+def ai_request_slot() -> Iterator[None]:
+    with AI_LOCK:
+        now = time.monotonic()
+        while AI_CALLS and AI_CALLS[0] < now - 60:
+            AI_CALLS.popleft()
+        if len(AI_CALLS) >= 20:
+            raise HTTPException(429, "AI review is busy. Please retry in a minute.")
+        if not AI_SLOTS.acquire(blocking=False):
+            raise HTTPException(429, "Two AI reviews are already running. Please retry shortly.")
+        AI_CALLS.append(now)
+    try:
+        yield
+    finally:
+        AI_SLOTS.release()
+
 
 app = FastAPI(
     title="RoleSignal API",
@@ -91,22 +130,126 @@ def health() -> HealthResponse:
         status="ok",
         mode=RETRIEVAL_BACKEND.mode,
         database=RETRIEVAL_BACKEND.database_status(),
-        model_provider="available-not-called" if os.getenv("OPENAI_API_KEY") else "not-configured",
+        model_provider="ready-on-request" if os.getenv("OPENAI_API_KEY") else "not-configured",
     )
 
 
 @app.post("/api/v1/analyze", response_model=FitAnalysis, include_in_schema=False)
 @app.post("/v1/analyze", response_model=FitAnalysis)
 def analyze(payload: AnalyzeRequest) -> FitAnalysis:
-    analysis = analyze_job(
-        payload.job_text,
-        payload.candidate_profile_id,
-        backend=RETRIEVAL_BACKEND,
-    )
+    if payload.use_ai and os.getenv("OPENAI_API_KEY"):
+        with ai_request_slot():
+            analysis = analyze_job(
+                payload.job_text,
+                payload.candidate_profile_id,
+                backend=RETRIEVAL_BACKEND,
+                reviewer=OpenAIProvider(payload.model),
+                ai_requested=True,
+            )
+    else:
+        analysis = analyze_job(
+            payload.job_text,
+            payload.candidate_profile_id,
+            backend=RETRIEVAL_BACKEND,
+            ai_requested=payload.use_ai,
+        )
     ANALYSES[analysis.analysis_id] = analysis
     while len(ANALYSES) > MAX_ANALYSES:
         ANALYSES.popitem(last=False)
     return analysis
+
+
+@app.post("/v1/refine", response_model=RefineResponse)
+def refine(payload: RefineRequest) -> RefineResponse:
+    if not os.getenv("OPENAI_API_KEY"):
+        raise HTTPException(503, "AI review is not configured.")
+    if payload.messages[-1].role != "user":
+        raise HTTPException(422, "A discussion must end with your question or clarification.")
+    if normalized(payload.requirement_text) not in normalized(payload.job_text):
+        raise HTTPException(422, "This item does not resolve to the job posting.")
+    backend = RETRIEVAL_BACKEND
+    if isinstance(backend, FallbackRetrievalBackend):
+        backend = backend.prepare(payload.candidate_profile_id)
+    evidence = backend.load_corpus(payload.candidate_profile_id)
+    discussion_id = hashlib.sha256(payload.requirement_text.encode()).hexdigest()[:12]
+    evidence += [
+        CandidateEvidence(
+            id=f"clarification-{discussion_id}-{index}",
+            claim=message.content,
+            skill_tags=detect_skills(message.content),
+            source="Candidate clarification in this discussion",
+            source_locator=f"Job-local user message {index}; not saved to the global profile",
+        )
+        for index, message in enumerate(payload.messages, 1)
+        if message.role == "user"
+    ]
+    started = time.perf_counter()
+    with ai_request_slot():
+        try:
+            result, input_tokens, output_tokens, cost = OpenAIProvider(payload.model).refine(
+                payload.job_text,
+                payload.requirement_text,
+                evidence,
+                payload.messages,
+            )
+            assessment: RequirementAssessment | None = None
+            if result.action == "assess":
+                sections, _ = extract_requirements(payload.job_text)
+                section = next(
+                    s
+                    for s in sections
+                    if normalized(payload.requirement_text) in normalized(s.text)
+                )
+                kind = classify_requirement_type(
+                    payload.requirement_text, detect_skills(payload.requirement_text)
+                )
+                _, assessments = validate_review(
+                    SemanticReview(
+                        requirements=[
+                            ReviewedRequirement(
+                                text=payload.requirement_text,
+                                section_id=section.id,
+                                category=classify_category(
+                                    payload.requirement_text, section.section_type, kind
+                                ),
+                                importance=Importance.MEDIUM,
+                                requirement_type=kind,
+                                status=result.status,
+                                explanation=result.explanation,
+                                citations=result.citations,
+                            )
+                        ]
+                    ),
+                    sections,
+                    evidence,
+                )
+                assessment = assessments[0]
+            elif result.citations or result.status != AssessmentStatus.UNKNOWN:
+                raise ValueError("An exclusion or question must not assert candidate support")
+            if result.action == "exclude" and not result.exclusion_reason:
+                raise ValueError("An exclusion needs a visible reason")
+        except Exception as error:
+            logger.warning("AI item discussion unavailable: %s", type(error).__name__)
+            raise HTTPException(
+                502, "AI discussion did not complete. Your current result is unchanged; retry."
+            ) from error
+    return RefineResponse(
+        action=result.action,
+        answer=result.answer,
+        assessment=assessment,
+        exclusion_reason=result.exclusion_reason,
+        evidence=evidence,
+        metrics=AnalysisMetrics(
+            mode=backend.mode,
+            latency_ms=round((time.perf_counter() - started) * 1000),
+            estimated_cost_usd=cost,
+            evidence_coverage=0,
+            analysis_method="ai",
+            model=payload.model,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+        ),
+    )
 
 
 @app.get(

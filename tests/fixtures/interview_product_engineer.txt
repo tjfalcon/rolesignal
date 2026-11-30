@@ -1,0 +1,36 @@
+JOB DESCRIPTION
+
+This roles is within a product engineering team and is perfect if you have a strong passion for technology and the drive to own and deliver complex, technically ambitious projects from start to finish. The role requires extensive full-stack development experience across both front-end and back-end systems. The team is actively adopting AI across the development lifecycle to help build better software, faster, and we're looking for engineers who are excited to be part of that evolution while bringing strong engineering fundamentals.
+
+What You'll Be Doing
+
+Develop, test, and deploy components into provisioned cloud platform environments through automated Continuous Integration and Deployment (CI/CD) processes.
+Review and implement technical designs, translating them into APIs, user interfaces, libraries, and services across a range of programming languages while adhering to our existing architecture, design, implementation, and security standards.
+Use AI coding tools to accelerate design exploration, implementation, testing, and debugging, while owning the correctness, security, and maintainability of everything you ship.
+Build and integrate AI capabilities into products, such as LLM-powered features and agent tools, where they improve patient and user outcomes.
+Build working knowledge of medical device delivery models and quality systems, including GxP expectations, to ensure solutions align with regulatory requirements and timelines.
+Integrate open source and licensed components into larger solutions, making practical reuse decisions and ensuring dependencies are sourced through approved enterprise channels (e.g., Artifactory) and meet security and licensing requirements.
+Investigate and propose solutions to development and design problems through open collaboration and healthy debate, including scope estimation and forecasting.
+Collaborate effectively with product managers, designers, engineers, stakeholders, and vendors within the team and across the enterprise.
+Establish strong relationships with technical leaders and architects to influence technology direction for Software Product Engineering platforms and products.
+Practice effective source control, code review, and collaborative programming to drive high-quality outcomes.
+Partner with data professionals to implement database and data warehousing solutions.
+Complete projects with minimal supervision and direction.
+
+Experience & Responsibilities
+
+Experience designing and building cloud-native applications using containerized services and microservices architectures on AWS or Azure.
+Exposure to large-scale architectural patterns, ideally with hands-on experience implementing event-driven systems using Apache Kafka (or similar) for scalable, resilient processing.
+Strong object-oriented programming skills, excellent debugging skills, and expertise with data serialization, REST APIs, and version control.
+Experience with TypeScript, Node.js, or a JVM language (e.g., Kotlin) for building front-end and back-end services, along with HTML, CSS, and SASS; Python experience is a plus.
+Experience building applications with modern JavaScript frameworks (e.g., React, Angular, Vue, Next.js, or Nuxt) and modern build tooling (e.g., Vite, Webpack).
+Familiarity with build automation and containerization technologies such as GitHub Actions, Jenkins, Docker, and Kubernetes.
+Experience using AI coding tools (e.g., Claude Code, GitHub Copilot, Cursor) in your development workflow; familiarity with LLM application patterns such as RAG, tool use, or MCP is a plus.
+A proven track record of Agile software development, demonstrated through a portfolio of software development projects.
+
+Qualifications
+
+Bachelor's Degree in Computer Science, Information Technology
+6+ years of experience in Software Engineering, including full stack development across front-end and back-end systems
+Demonstrated ability to program in multiple languages (polyglot programming), including JavaScript/TypeScript or a JVM language (e.g., Kotlin)
+Professional experience delivering software solutions across the full development life cycle, including project initiation, design, development, testing, deployment, maintenance, support, and retirement

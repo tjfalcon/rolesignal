@@ -90,6 +90,8 @@ def classify_section_heading(heading: str) -> JobSectionType | None:
             "job responsibilities",
             "what you will do",
             "what you'll do",
+            "what you'll be doing",
+            "what you will be doing",
         },
         JobSectionType.QUALIFICATIONS: {
             "what we're looking for",
@@ -107,6 +109,8 @@ def classify_section_heading(heading: str) -> JobSectionType | None:
             "you'll fit right in if",
             "this is probably a great fit if",
             "experience",
+            "experience & responsibilities",
+            "experience and responsibilities",
         },
         JobSectionType.POSITION_SUMMARY: {
             "job details",
@@ -217,7 +221,10 @@ def classify_requirement_type(text: str, skills: list[str]) -> RequirementType:
         return RequirementType.WORK_AUTHORIZATION
     if any(term in lowered for term in ("degree", "bachelor", "master's", "college")):
         return RequirementType.EDUCATION
-    if any(term in lowered for term in ("english", "spanish", "bilingual", "language")):
+    if any(term in lowered for term in ("english", "spanish", "bilingual")) or (
+        "language" in lowered
+        and not any(term in lowered for term in ("programming", "jvm", "typescript", "javascript"))
+    ):
         return RequirementType.LANGUAGE
     if any(term in lowered for term in ("hours per week", "40 hours", "schedule")) or re.fullmatch(
         r"(?:job type:\s*)?(?:full-time|part-time|contract|temporary|internship)", lowered

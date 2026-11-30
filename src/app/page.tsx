@@ -7,7 +7,7 @@ export default function Home() {
       <header className="topbar">
         <a className="brand" href="/">RoleSignal<span>/</span></a>
         <div className="toplinks">
-          <span className="mode"><i /> deterministic demo</span>
+          <span className="mode"><i /> public evidence demo</span>
           <a href="https://github.com/tjfalcon/rolesignal">Source</a>
         </div>
       </header>

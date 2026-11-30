@@ -134,5 +134,29 @@ footer { min-height: 130px; display: flex; align-items: center; justify-content:
 .captureHelp { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .75rem; line-height: 1.5; }
 .captureSkills { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); display: grid; gap: 10px; }
 .captureSkills legend { font-size: .8rem; }
+.aiControls { display: grid; gap: 12px; margin-top: 22px; padding: 18px; border: 1px solid var(--line); }
+.aiControls .aiToggle { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 800; margin: 0; }
+.aiControls input { width: 18px; height: 18px; accent-color: var(--blue); }
+.aiControls select { display: block; width: 100%; margin-top: 8px; padding: 9px; background: #faf8f2; border: 1px solid var(--ink); font: inherit; color: var(--ink); }
+.aiControls p, .discussionHelp { margin: 0; font-size: .78rem; line-height: 1.5; color: var(--muted); }
+.scorecard { display: block; }
+.reviewStatus { display: block; font-weight: 800; color: var(--blue); margin-bottom: 18px; }
+.evidenceCounts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.evidenceCounts span { display: grid; gap: 4px; font-size: .78rem; }
+.evidenceCounts b { font-size: 1.8rem; color: var(--ink); }
+.scorecard p { font-size: .78rem; line-height: 1.5; margin-bottom: 0; }
+.reviewNotice { border-left: 3px solid var(--rust); padding-left: 10px; }
+.discussButton { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--blue); background: none; color: var(--blue); cursor: pointer; font-weight: 700; }
+.itemDiscussion { margin-top: 18px; }
+.discussionBody { margin-top: 15px; padding: 16px; border: 1px solid var(--line); background: #f6f3ec; }
+.discussionTurns { display: grid; gap: 12px; margin: 16px 0; }
+.chatTurn { padding: 12px; background: #e8e5dd; font-size: .84rem; line-height: 1.5; }
+.chatTurn.assistant { background: #faf8f2; border-left: 3px solid var(--blue); }
+.chatTurn strong { font-size: .72rem; }
+.chatTurn p { white-space: pre-wrap; margin: 5px 0 0; }
+.discussionBody label { display: grid; gap: 8px; font-size: .8rem; color: var(--muted); }
+textarea.chatInput { min-height: 110px; padding: 12px; font-family: inherit; font-size: .86rem; }
+.discussionBody .analyze { margin-top: 10px; }
+.excludedItem { border-style: dashed; background: #e8e5dd; }
 .skillChips { display: flex; flex-wrap: wrap; gap: 8px; font-size: .75rem; }
 .skillChips button { border-radius: 16px; }

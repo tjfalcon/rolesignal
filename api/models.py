@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -145,6 +146,12 @@ class EvidenceMatch(BaseModel):
     retrieval_method: str
 
 
+class EvidenceCitation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    evidence_id: str
+    quote: str = Field(min_length=8, max_length=2_000)
+
+
 class RequirementAssessment(BaseModel):
     requirement_id: str
     status: AssessmentStatus
@@ -152,13 +159,18 @@ class RequirementAssessment(BaseModel):
     explanation: str
     confidence: float = Field(ge=0, le=1)
     matches: list[EvidenceMatch] = Field(default_factory=list)
+    citations: list[EvidenceCitation] = Field(default_factory=list)
 
 
 class AnalysisMetrics(BaseModel):
     mode: str
     latency_ms: int
-    estimated_cost_usd: float
+    estimated_cost_usd: float | None
     evidence_coverage: float = Field(ge=0, le=1)
+    analysis_method: str = "rules"
+    model: str | None = None
+    input_tokens: int = 0
+    output_tokens: int = 0
 
 
 class AnalyzeRequest(BaseModel):
@@ -166,6 +178,27 @@ class AnalyzeRequest(BaseModel):
     candidate_profile_id: str = Field(
         default="demo-thomas", pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=80
     )
+    use_ai: bool = False
+    model: Literal["gpt-6-luna", "gpt-6.1-terra"] = "gpt-6-luna"
+
+
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2_000)
+
+
+class RefineRequest(AnalyzeRequest):
+    requirement_text: str = Field(min_length=8, max_length=2_000)
+    messages: list[ChatTurn] = Field(min_length=1, max_length=10)
+
+
+class RefineResponse(BaseModel):
+    action: Literal["assess", "exclude", "clarify"]
+    answer: str
+    assessment: RequirementAssessment | None
+    exclusion_reason: str | None
+    evidence: list[CandidateEvidence]
+    metrics: AnalysisMetrics
 
 
 class FitAnalysis(BaseModel):
