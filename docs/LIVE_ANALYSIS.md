@@ -59,6 +59,8 @@ Validation is applied per item. If a source-backed requirement has an unverifiab
 its assessment becomes unknown with a visible request for discussion. Valid sibling assessments
 remain intact. Non-requirement or invented source text is omitted with a source-review notice.
 If there are no valid review items, the explicit rules-based fallback remains available.
+The lexical fallback requires recognized skill overlap for a positive claim; generic wording
+alone cannot establish an unrecognized specialty such as medical-device/GxP experience.
 
 ## Verification
 

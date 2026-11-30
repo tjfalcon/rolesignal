@@ -41,6 +41,16 @@ def test_missing_experience_never_receives_candidate_citation() -> None:
     assert all(not item.evidence_ids and not item.matches for item in missing)
 
 
+def test_lexical_fallback_does_not_turn_generic_quality_into_specialist_experience() -> None:
+    analysis = analyze_job(
+        "Build working knowledge of medical device delivery models and quality systems, "
+        "including GxP expectations, to align with regulatory requirements and timelines.",
+        "demo-thomas",
+    )
+    assert analysis.assessments[0].status == AssessmentStatus.MISSING
+    assert not analysis.assessments[0].evidence_ids
+
+
 def test_supported_citations_match_the_requirement_skill() -> None:
     requirement = JobRequirement(
         id="requirement-1",

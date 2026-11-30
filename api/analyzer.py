@@ -76,7 +76,7 @@ def assess(
     supported = (
         [item for item in direct if requirement_skills <= set(item.evidence.skill_tags)]
         if requirement_skills
-        else direct
+        else []
     )
     if supported:
         selected = supported[:2]
