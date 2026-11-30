@@ -20,7 +20,7 @@ from api.retrieval_backends import (
     LocalRetrievalBackend,
     RetrievalBackend,
 )
-from api.semantic import ReviewResult, SemanticReviewer, validate_review
+from api.semantic import ReviewResult, SemanticReviewer, validate_review_items
 
 DATA_DIR = Path(__file__).parent / "data"
 logger = logging.getLogger("rolesignal.analysis")
@@ -76,7 +76,7 @@ def assess(
     supported = (
         [item for item in direct if requirement_skills <= set(item.evidence.skill_tags)]
         if requirement_skills
-        else direct
+        else []
     )
     if supported:
         selected = supported[:2]
@@ -130,16 +130,26 @@ def analyze_job(
     ]
     review_result: ReviewResult | None = None
     ai_completed = False
+    validation_warnings = 0
     review_note = "Rules-based review uses lexical retrieval, not semantic model reasoning."
     if reviewer is not None:
         try:
             review_result = reviewer.review(sections, corpus)
-            requirements, assessments = validate_review(review_result.review, sections, corpus)
+            requirements, assessments, validation_warnings = validate_review_items(
+                review_result.review,
+                sections,
+                corpus,
+            )
             ai_completed = True
             review_note = (
                 "AI reviewed meaning against this evidence snapshot; citations are source-checked. "
                 "An exact quote does not by itself guarantee that the interpretation is correct."
             )
+            if validation_warnings:
+                review_note = (
+                    f"AI completed with {validation_warnings} source-check issue(s). "
+                    "Unverified support is marked for confirmation; discuss the item to resolve it."
+                )
         except Exception as error:
             logger.warning("AI review fell back to rules: %s", type(error).__name__)
             review_note = (
@@ -200,5 +210,6 @@ def analyze_job(
             model=review_result.model if review_result else None,
             input_tokens=review_result.input_tokens if review_result else 0,
             output_tokens=review_result.output_tokens if review_result else 0,
+            validation_warnings=validation_warnings,
         ),
     )
