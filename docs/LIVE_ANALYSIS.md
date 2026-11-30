@@ -11,6 +11,12 @@ the assessment up or down, ask for clarification, or exclude an item with a visi
 Excluded items remain visible and can be restored. Discussions are scoped to the submitted job;
 candidate clarifications do not modify or activate global profile evidence.
 
+Job drafts, completed results, exclusions, item discussions and the administrator token are
+stored only in expiring browser storage. Refreshing or reopening a tab restores them. Activity
+renews live records; eight idle hours expires them. The editor reconnects with the restored
+token and provides **Forget administrator token**. Browser storage being blocked or full does
+not interrupt the in-memory workflow. No API key is stored in browser storage.
+
 The counters distinguish supported, transferable/partial, not evidenced, and needs confirmation.
 Evidence coverage is descriptive, not a calibrated fit score or interview probability. Unknown
 personal constraints and explicitly excluded items do not enter its denominator. Model-generated

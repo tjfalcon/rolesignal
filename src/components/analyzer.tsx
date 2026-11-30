@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import ItemDiscussion, { ItemUpdate } from "@/components/item-discussion";
+import { readSession, saveSession, touchSessions } from "@/lib/session";
 
 type AssessmentStatus = "supported" | "adjacent" | "missing" | "unknown";
 
@@ -86,6 +87,37 @@ export default function Analyzer() {
   const [reviewedItems, setReviewedItems] = useState<string[]>([]);
   const [discussionCost, setDiscussionCost] = useState(0);
   const generation = useRef("");
+  const [restored, setRestored] = useState(false);
+
+  useEffect(() => {
+    const saved = readSession<{ jobText: string; useAI: boolean; model: string;
+      analysis: FitAnalysis | null; analyzedJob: string; excluded: Record<string, string>;
+      reviewedItems: string[]; discussionCost: number }>("analysis");
+    if (saved && typeof saved.jobText === "string") {
+      setJobText(saved.jobText); setUseAI(saved.useAI !== false);
+      setModel(saved.model === "gpt-6.1-terra" ? saved.model : "gpt-6-luna");
+      setAnalysis(saved.analysis ?? null); setAnalyzedJob(saved.analyzedJob ?? "");
+      setExcluded(saved.excluded ?? {}); setReviewedItems(saved.reviewedItems ?? []);
+      setDiscussionCost(saved.discussionCost ?? 0);
+      generation.current = saved.analysis?.analysis_id ?? "";
+    }
+    setRestored(true);
+    let lastTouch = 0;
+    const activity = () => {
+      if (Date.now() - lastTouch > 60_000) { touchSessions(); lastTouch = Date.now(); }
+    };
+    window.addEventListener("pointerdown", activity);
+    window.addEventListener("keydown", activity);
+    return () => {
+      window.removeEventListener("pointerdown", activity);
+      window.removeEventListener("keydown", activity);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (restored) saveSession("analysis", { jobText, useAI, model, analysis, analyzedJob,
+      excluded, reviewedItems, discussionCost });
+  }, [restored, jobText, useAI, model, analysis, analyzedJob, excluded, reviewedItems, discussionCost]);
 
   const evidence = useMemo(
     () => new Map(analysis?.evidence.map((item) => [item.id, item]) ?? []),
@@ -250,6 +282,7 @@ export default function Analyzer() {
                     })}
                     <ItemDiscussion key={`${analysis.analysis_id}:${requirement.id}`}
                       apiOrigin={API_ORIGIN} jobText={analyzedJob} requirement={requirement.text}
+                      sessionKey={`${analysis.analysis_id}:${requirement.id}`}
                       model={model} onUpdate={update => {
                         if (generation.current === analysis.analysis_id) applyItemUpdate(requirement.id, update);
                       }} />

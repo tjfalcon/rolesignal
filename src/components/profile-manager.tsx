@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { detectSkills } from "@/lib/skills";
+import { forgetSession, readSession, saveSession } from "@/lib/session";
 
 interface Evidence {
   id: string;
@@ -60,13 +61,35 @@ export default function ProfileManager() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [restored, setRestored] = useState(false);
 
-  async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  useEffect(() => {
+    const saved = readSession<string>("profile-admin");
+    if (typeof saved === "string" && saved) {
+      setToken(saved);
+      void connect(saved);
+    }
+    setRestored(true);
+    const timer = window.setInterval(() => {
+      if (!readSession<string>("profile-admin")) {
+        setToken(""); setProfile(null); setVersion(null);
+      }
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!restored) return;
+    if (token) saveSession("profile-admin", token);
+    else forgetSession("profile-admin");
+  }, [token, restored]);
+
+  async function api<T>(path: string, init?: RequestInit, adminToken = token): Promise<T> {
     const response = await fetch(`${API_ORIGIN}${path}`, {
       ...init,
       headers: {
         "Content-Type": "application/json",
-        "X-Profile-Admin-Token": token,
+        "X-Profile-Admin-Token": adminToken,
         ...init?.headers,
       },
     });
@@ -77,15 +100,15 @@ export default function ProfileManager() {
     return await response.json() as T;
   }
 
-  async function connect() {
+  async function connect(adminToken = token) {
     setBusy(true);
     setMessage("");
     try {
-      const loaded = await api<Profile>("/v1/profiles/demo-thomas");
+      const loaded = await api<Profile>("/v1/profiles/demo-thomas", undefined, adminToken);
       setProfile(loaded);
       const selected = loaded.versions.find((item) => item.id === loaded.active_resume_version_id);
-      if (selected) await loadVersion(selected.id);
-      setMessage("Profile loaded. The token remains only in this browser tab's memory.");
+      if (selected) await loadVersion(selected.id, adminToken);
+      setMessage("Profile loaded. This browser session expires after eight hours of inactivity.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to load profile");
     } finally {
@@ -93,8 +116,8 @@ export default function ProfileManager() {
     }
   }
 
-  async function loadVersion(id: string) {
-    const loaded = await api<Version>(`/v1/resume-versions/${id}`);
+  async function loadVersion(id: string, adminToken = token) {
+    const loaded = await api<Version>(`/v1/resume-versions/${id}`, undefined, adminToken);
     setVersion(loaded);
     setEditingId(null);
     setEvidenceForm(emptyEvidence);
@@ -216,7 +239,7 @@ export default function ProfileManager() {
             value={token}
             onChange={(event) => setToken(event.target.value)}
           />
-          <button className="analyze" type="button" disabled={busy || !token} onClick={connect}>Open editor</button>
+          <button className="analyze" type="button" disabled={busy || !token} onClick={() => void connect()}>Open editor</button>
         </div>
       ) : (
         <div className="profileGrid">
@@ -296,6 +319,10 @@ export default function ProfileManager() {
           </div>
         </div>
       )}
+      {token && <button type="button" className="discussButton" onClick={() => {
+        forgetSession("profile-admin"); setToken(""); setProfile(null); setVersion(null);
+        setMessage("Administrator token forgotten in this browser.");
+      }}>Forget administrator token</button>}
       {message && <p className="adminMessage" role="status">{message}</p>}
     </section>
   );

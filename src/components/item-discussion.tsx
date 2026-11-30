@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { readSession, saveSession } from "@/lib/session";
 
 interface Turn { role: "user" | "assistant"; content: string }
 export interface ItemUpdate {
@@ -19,11 +20,12 @@ export interface ItemUpdate {
   metrics: { model: string; estimated_cost_usd: number | null };
 }
 
-export default function ItemDiscussion({ apiOrigin, jobText, requirement, model, onUpdate }: {
+export default function ItemDiscussion({ apiOrigin, jobText, requirement, model, sessionKey, onUpdate }: {
   apiOrigin: string;
   jobText: string;
   requirement: string;
   model: string;
+  sessionKey: string;
   onUpdate: (update: ItemUpdate) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -31,6 +33,16 @@ export default function ItemDiscussion({ apiOrigin, jobText, requirement, model,
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [restored, setRestored] = useState(false);
+
+  useEffect(() => {
+    const saved = readSession<{ open: boolean; turns: Turn[]; message: string }>(`item:${sessionKey}`);
+    if (saved) { setOpen(!!saved.open); setTurns(saved.turns ?? []); setMessage(saved.message ?? ""); }
+    setRestored(true);
+  }, [sessionKey]);
+  useEffect(() => {
+    if (restored) saveSession(`item:${sessionKey}`, { open, turns, message });
+  }, [restored, sessionKey, open, turns, message]);
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
