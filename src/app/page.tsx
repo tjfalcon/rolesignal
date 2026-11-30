@@ -7,7 +7,7 @@ export default function Home() {
       <header className="topbar">
         <a className="brand" href="/">RoleSignal<span>/</span></a>
         <div className="toplinks">
-          <span className="mode"><i /> deterministic demo</span>
+          <span className="mode"><i /> public evidence demo</span>
           <a href="https://github.com/tjfalcon/rolesignal">Source</a>
         </div>
       </header>
@@ -25,7 +25,7 @@ export default function Home() {
       <ProfileManager />
 
       <footer>
-        <p>No résumé uploads or job descriptions are retained in this public demo.</p>
+        <p>Public evidence only. Job drafts and discussions stay in this browser for an eight-hour idle session.</p>
         <p>Built by <a href="https://github.com/tjfalcon">Thomas Falcon</a>.</p>
       </footer>
     </main>

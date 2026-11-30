@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { detectSkills } from "@/lib/skills";
+import { forgetSession, readSession, saveSession } from "@/lib/session";
 
 interface Evidence {
   id: string;
@@ -60,13 +61,38 @@ export default function ProfileManager() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const connection = useRef(0);
 
-  async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  useEffect(() => {
+    const saved = readSession<string>("profile-admin");
+    if (typeof saved === "string" && saved) {
+      setToken(saved);
+      void connect(saved);
+    }
+    setRestored(true);
+    const timer = window.setInterval(() => {
+      if (!readSession<string>("profile-admin")) {
+        connection.current++;
+        setToken(""); setProfile(null); setVersion(null);
+        setBusy(false);
+      }
+    }, 60_000);
+    return () => { window.clearInterval(timer); connection.current++; };
+  }, []);
+
+  useEffect(() => {
+    if (!restored) return;
+    if (token) saveSession("profile-admin", token);
+    else forgetSession("profile-admin");
+  }, [token, restored]);
+
+  async function api<T>(path: string, init?: RequestInit, adminToken = token): Promise<T> {
     const response = await fetch(`${API_ORIGIN}${path}`, {
       ...init,
       headers: {
         "Content-Type": "application/json",
-        "X-Profile-Admin-Token": token,
+        "X-Profile-Admin-Token": adminToken,
         ...init?.headers,
       },
     });
@@ -77,24 +103,29 @@ export default function ProfileManager() {
     return await response.json() as T;
   }
 
-  async function connect() {
+  async function connect(adminToken = token) {
+    const attempt = ++connection.current;
     setBusy(true);
     setMessage("");
     try {
-      const loaded = await api<Profile>("/v1/profiles/demo-thomas");
-      setProfile(loaded);
+      const loaded = await api<Profile>("/v1/profiles/demo-thomas", undefined, adminToken);
       const selected = loaded.versions.find((item) => item.id === loaded.active_resume_version_id);
-      if (selected) await loadVersion(selected.id);
-      setMessage("Profile loaded. The token remains only in this browser tab's memory.");
+      const loadedVersion = selected
+        ? await api<Version>(`/v1/resume-versions/${selected.id}`, undefined, adminToken) : null;
+      if (attempt !== connection.current) return;
+      setProfile(loaded); setVersion(loadedVersion);
+      setEditingId(null); setEvidenceForm(emptyEvidence); setExcludedTags([]);
+      setMessage("Profile loaded. This browser session expires after eight hours of inactivity.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to load profile");
+      if (attempt === connection.current)
+        setMessage(error instanceof Error ? error.message : "Unable to load profile");
     } finally {
-      setBusy(false);
+      if (attempt === connection.current) setBusy(false);
     }
   }
 
-  async function loadVersion(id: string) {
-    const loaded = await api<Version>(`/v1/resume-versions/${id}`);
+  async function loadVersion(id: string, adminToken = token) {
+    const loaded = await api<Version>(`/v1/resume-versions/${id}`, undefined, adminToken);
     setVersion(loaded);
     setEditingId(null);
     setEvidenceForm(emptyEvidence);
@@ -216,7 +247,7 @@ export default function ProfileManager() {
             value={token}
             onChange={(event) => setToken(event.target.value)}
           />
-          <button className="analyze" type="button" disabled={busy || !token} onClick={connect}>Open editor</button>
+          <button className="analyze" type="button" disabled={busy || !token} onClick={() => void connect()}>Open editor</button>
         </div>
       ) : (
         <div className="profileGrid">
@@ -296,6 +327,11 @@ export default function ProfileManager() {
           </div>
         </div>
       )}
+      {token && <button type="button" className="discussButton" onClick={() => {
+        connection.current++; setBusy(false);
+        forgetSession("profile-admin"); setToken(""); setProfile(null); setVersion(null);
+        setMessage("Administrator token forgotten in this browser.");
+      }}>Forget administrator token</button>}
       {message && <p className="adminMessage" role="status">{message}</p>}
     </section>
   );

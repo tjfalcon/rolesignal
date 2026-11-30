@@ -1,4 +1,5 @@
 import json
+import logging
 import time
 import uuid
 from pathlib import Path
@@ -19,8 +20,10 @@ from api.retrieval_backends import (
     LocalRetrievalBackend,
     RetrievalBackend,
 )
+from api.semantic import ReviewResult, SemanticReviewer, validate_review
 
 DATA_DIR = Path(__file__).parent / "data"
+logger = logging.getLogger("rolesignal.analysis")
 
 
 def load_fixture_corpus(profile_id: str) -> list[CandidateEvidence]:
@@ -113,6 +116,8 @@ def analyze_job(
     profile_id: str,
     mode: str | None = None,
     backend: RetrievalBackend | None = None,
+    reviewer: SemanticReviewer | None = None,
+    ai_requested: bool = False,
 ) -> FitAnalysis:
     started = time.perf_counter()
     active_backend = backend or LocalRetrievalBackend()
@@ -123,6 +128,26 @@ def analyze_job(
     assessments = [
         assess(requirement, corpus, active_backend, profile_id) for requirement in requirements
     ]
+    review_result: ReviewResult | None = None
+    ai_completed = False
+    review_note = "Rules-based review uses lexical retrieval, not semantic model reasoning."
+    if reviewer is not None:
+        try:
+            review_result = reviewer.review(sections, corpus)
+            requirements, assessments = validate_review(review_result.review, sections, corpus)
+            ai_completed = True
+            review_note = (
+                "AI reviewed meaning against this evidence snapshot; citations are source-checked. "
+                "An exact quote does not by itself guarantee that the interpretation is correct."
+            )
+        except Exception as error:
+            logger.warning("AI review fell back to rules: %s", type(error).__name__)
+            review_note = (
+                "AI review did not complete or failed source validation. "
+                "Showing the rules-based fallback; discuss an item or retry AI review."
+            )
+    elif ai_requested:
+        review_note = "AI is not configured. Showing the rules-based fallback."
     requirement_by_id = {item.id: item for item in requirements}
     strengths = [
         requirement_by_id[item.requirement_id].text
@@ -132,7 +157,7 @@ def analyze_job(
     gaps = [
         requirement_by_id[item.requirement_id].text
         for item in assessments
-        if item.status in {AssessmentStatus.MISSING, AssessmentStatus.UNKNOWN}
+        if item.status == AssessmentStatus.MISSING
     ][:5]
     prompts = [
         "What is your strongest concrete example for: "
@@ -144,6 +169,7 @@ def analyze_job(
         item.status in {AssessmentStatus.SUPPORTED, AssessmentStatus.ADJACENT}
         for item in assessments
     )
+    assessed_count = sum(item.status != AssessmentStatus.UNKNOWN for item in assessments)
     latency = round((time.perf_counter() - started) * 1000)
     return FitAnalysis(
         analysis_id=str(uuid.uuid4()),
@@ -155,7 +181,8 @@ def analyze_job(
         interview_prompts=prompts,
         limitations=[
             "This is an evidence comparison, not a hiring prediction.",
-            "Deterministic demo mode uses local hybrid retrieval; it does not call a hosted model.",
+            review_note,
+            "Evidence coverage is not a job-match score. Items needing confirmation are excluded.",
             "Compensation, location, work authorization, and current preferences "
             "require human confirmation.",
         ],
@@ -163,7 +190,15 @@ def analyze_job(
         metrics=AnalysisMetrics(
             mode=mode or active_backend.mode,
             latency_ms=latency,
-            estimated_cost_usd=0,
-            evidence_coverage=round(covered / len(assessments), 3) if assessments else 0,
+            estimated_cost_usd=(
+                review_result.estimated_cost_usd
+                if review_result
+                else (None if reviewer is not None else 0)
+            ),
+            evidence_coverage=round(covered / assessed_count, 3) if assessed_count else 0,
+            analysis_method="ai" if ai_completed else "rules",
+            model=review_result.model if review_result else None,
+            input_tokens=review_result.input_tokens if review_result else 0,
+            output_tokens=review_result.output_tokens if review_result else 0,
         ),
     )
