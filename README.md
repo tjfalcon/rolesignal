@@ -26,7 +26,7 @@ This repository is a public applied-AI engineering case study by Thomas Falcon. 
 - Validate API requests and responses with Pydantic.
 - Run a 30-case retrieval set and grounding tests in CI.
 
-The default is a **deterministic, zero-cost demo**. It does not call OpenAI and does not pretend that local hashing is a production embedding model. An OpenAI adapter is included behind a narrow interface for the upcoming live retrieval experiment; hosted model use remains disabled until it is integrated into the measured path.
+The web interface offers **grounded AI review**, with Luna selected by default and Terra as the only alternative. Select **Analyze with AI**, then use **Discuss this item** on any requirement to clarify evidence, revise an assessment, or exclude a heading with a visible reason. The API remains deterministic unless `use_ai` is requested; missing or failed model access is explicitly labeled as a rules-based fallback. Local hashed vectors are not production embeddings. See [live AI review, limits, and browser sessions](docs/LIVE_ANALYSIS.md).
 
 ## Original retrieval baseline
 
@@ -37,7 +37,7 @@ The default is a **deterministic, zero-cost demo**. It does not call OpenAI and 
 | Automated tests | 32 passing with PostgreSQL enabled |
 | Python coverage | 91% with PostgreSQL integration tests |
 | Positive citation IDs | Resolve to returned evidence; semantic support still needs evaluation |
-| Hosted model calls in default demo | 0 |
+| Hosted model calls in original rules baseline | 0 |
 
 This small, deliberately clear fixture set is a baseline—not a general-quality claim. PostgreSQL
 full-text search and pgvector retrieval are implemented and integration-tested. The remaining
@@ -105,6 +105,7 @@ Neon `preview` branch; the corresponding Production values continue to point to 
   provenance-backed requirements, assessments, evidence, limitations, and metrics.
 - `GET /v1/analyses/{analysis_id}` — returns an analysis still present in the bounded demo cache.
 - `GET /v1/health` — reports the real demo mode, storage state, and provider configuration.
+- `POST /v1/refine` — discusses one requirement against the public profile and job-local clarifications; never silently changes the global profile.
 - Token-protected profile routes create/list résumé versions, add or edit evidence, and activate a
   reviewed draft. Active and archived versions are immutable.
 - Interactive OpenAPI docs are available at `/docs` while the API is running.
@@ -157,8 +158,8 @@ only pinned repository fixtures, never the configured database or a model provid
 - Hosted profile mutations require `PROFILE_ADMIN_TOKEN`; if it is absent, they fail closed.
 - The current editor is for sanitized public evidence only, not private documents.
 - The demo corpus is sanitized and stored as public evidence.
-- Submitted job text is processed in memory and is not intentionally persisted; the current bounded analysis cache resets with the process.
-- The default demo makes no external model request.
+- Server-side job analysis uses a bounded in-memory cache that resets with the process. The browser saves job drafts, results, discussions, and the administrator token in an eight-hour idle session that survives refresh and tab reopening.
+- Requested AI reviews send job text and public candidate evidence to OpenAI; the API key stays server-side. Only Luna and Terra are permitted, with bounded request budgets and visible usage estimates.
 - A positive assessment must include an evidence ID that resolves to a returned citation.
 - “Adjacent” means transferable evidence, not proof of the complete requirement.
 - Compensation, location, authorization, and current preferences are never inferred from technical evidence.
