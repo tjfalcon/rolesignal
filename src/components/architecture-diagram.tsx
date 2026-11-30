@@ -2,12 +2,35 @@
 
 import { useEffect, useId, useState } from "react";
 import type { Mermaid } from "mermaid";
+import { themedDiagram, type DiagramColors } from "@/lib/diagram-theme";
 
 let renderer: Promise<Mermaid> | undefined;
 let renderSequence = 0;
+let renderQueue: Promise<void> = Promise.resolve();
 
 function loadRenderer() {
-  renderer ??= import("mermaid").then(({ default: mermaid }) => {
+  renderer ??= import("mermaid").then(({ default: mermaid }) => mermaid)
+    .catch(error => { renderer = undefined; throw error; });
+  return renderer;
+}
+
+function diagramColors(): DiagramColors {
+  const styles = getComputedStyle(document.documentElement);
+  const color = (name: string) => styles.getPropertyValue(`--${name}`).trim();
+  return {
+    ink: color("ink"), muted: color("muted"), paper: color("paper"), surface: color("surface"), blue: color("blue"),
+    plannedBg: color("planned-bg"), plannedBorder: color("planned-border"), plannedInk: color("planned-ink"),
+    partialBg: color("partial-bg"), partialInk: color("partial-ink"), workingBg: color("working-bg"),
+    workingBorder: color("working-border"), workingInk: color("working-ink"),
+    closedBg: color("closed-bg"), closedInk: color("closed-ink"),
+  };
+}
+
+function renderDiagram(id: string, code: string) {
+  // Mermaid has global configuration; serialize configure+render so simultaneous theme changes agree.
+  const task = renderQueue.then(async () => {
+    const mermaid = await loadRenderer();
+    const colors = diagramColors();
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: "strict",
@@ -15,15 +38,19 @@ function loadRenderer() {
       theme: "base",
       fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
       themeVariables: {
-        primaryColor: "#faf8f2", primaryTextColor: "#161915", primaryBorderColor: "#63675f",
-        lineColor: "#63675f", secondaryColor: "#e8edff", tertiaryColor: "#f1eee7",
-        clusterBkg: "#f1eee7", clusterBorder: "#b7b9b0", edgeLabelBackground: "#faf8f2",
+        darkMode: document.documentElement.dataset.theme === "dark",
+        primaryColor: colors.surface, primaryTextColor: colors.ink, primaryBorderColor: colors.muted,
+        secondaryColor: colors.partialBg, secondaryTextColor: colors.ink,
+        tertiaryColor: colors.paper, tertiaryTextColor: colors.ink,
+        textColor: colors.ink, titleColor: colors.ink, lineColor: colors.muted,
+        clusterBkg: colors.paper, clusterBorder: colors.muted, edgeLabelBackground: colors.surface,
       },
       flowchart: { htmlLabels: false, curve: "linear", nodeSpacing: 30, rankSpacing: 40 },
     });
-    return mermaid;
-  }).catch(error => { renderer = undefined; throw error; });
-  return renderer;
+    return mermaid.render(id, themedDiagram(code, colors));
+  });
+  renderQueue = task.then(() => undefined, () => undefined);
+  return task;
 }
 
 export default function ArchitectureDiagram({ title, description, code, minCanvasWidth }: {
@@ -36,14 +63,24 @@ export default function ArchitectureDiagram({ title, description, code, minCanva
   const [svg, setSvg] = useState("");
   const [error, setError] = useState(false);
   const [zoom, setZoom] = useState(100);
+  const [theme, setTheme] = useState<string | null>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const update = () => setTheme(root.dataset.theme ?? "light");
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
+    if (theme === null) return;
     setError(false);
     async function render() {
       try {
-        const mermaid = await loadRenderer();
-        const result = await mermaid.render(`architecture-${id}-${++renderSequence}`, code);
+        const result = await renderDiagram(`architecture-${id}-${++renderSequence}`, code);
         if (!cancelled) setSvg(result.svg);
       } catch {
         if (!cancelled) setError(true);
@@ -51,7 +88,7 @@ export default function ArchitectureDiagram({ title, description, code, minCanva
     }
     void render();
     return () => { cancelled = true; };
-  }, [code, id]);
+  }, [code, id, theme]);
 
   return <figure className="architectureDiagram" aria-labelledby={`diagram-title-${id}`}>
     <figcaption>

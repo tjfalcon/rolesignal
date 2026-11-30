@@ -65,6 +65,9 @@ roadmap titles, issue status and core order refresh through a one-hour, demand-d
 The visible tab checks at most hourly and labels stale/fallback snapshots. Planned and partially
 implemented scope have distinct styles; GitHub closure alone is not evidence that a feature shipped.
 
+The header offers **Auto**, **Light**, and **Dark** themes, including diagram colors. Auto follows
+the system appearance; an explicit choice is saved in this browser until Auto is selected again.
+
 Next.js client components call FastAPI directly. The rules baseline uses hybrid retrieval; an
 explicitly requested AI review instead reviews the full selected public evidence snapshot and
 returns source-checked proposals. Item discussions revise the browser result without updating

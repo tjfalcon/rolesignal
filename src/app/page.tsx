@@ -1,6 +1,7 @@
 import Analyzer from "@/components/analyzer";
 import ProfileManager from "@/components/profile-manager";
 import WorkspaceTabs from "@/components/workspace-tabs";
+import ThemeControl from "@/components/theme-control";
 import { readArchitectureDiagrams } from "@/lib/architecture-source";
 
 export default async function Home() {
@@ -12,6 +13,7 @@ export default async function Home() {
         <div className="toplinks">
           <span className="mode"><i /> public evidence demo</span>
           <a href="https://github.com/tjfalcon/rolesignal">Source</a>
+          <ThemeControl />
         </div>
       </header>
 

@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test:session": "node --experimental-strip-types --test tests/session-storage.test.mjs",
     "test:roadmap": "node --experimental-strip-types --test tests/architecture-roadmap.test.mjs",
-    "test:dictation": "node --experimental-strip-types --test tests/dictation.test.mjs"
+    "test:dictation": "node --experimental-strip-types --test tests/dictation.test.mjs",
+    "test:theme": "node --experimental-strip-types --test tests/theme.test.mjs"
   },
   "dependencies": {
     "mermaid": "^12.4.0",
