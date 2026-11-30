@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:session
+      - run: npm run test:roadmap
       - run: npm run test:dictation
       - run: npm run build
 

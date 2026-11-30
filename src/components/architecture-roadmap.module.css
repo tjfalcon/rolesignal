@@ -1,0 +1,18 @@
+.roadmap { padding-top: 32px; border-top: 1px solid var(--line); }
+.heading { display: flex; justify-content: space-between; gap: 18px; align-items: baseline; flex-wrap: wrap; }
+.heading h3 { margin: 0; font-size: 1.3rem; }
+.meta, .explanation { color: var(--muted); font-size: .85rem; line-height: 1.65; max-width: 85ch; }
+.notice { background: #fff4d5; border-left: 3px solid #996414; padding: 12px 16px; line-height: 1.5; font-size: .85rem; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
+.filters button { border: 1px solid var(--line); background: transparent; padding: 9px 13px; color: var(--ink); cursor: pointer; font: inherit; font-size: .82rem; }
+.filters button[aria-pressed="true"] { border-color: var(--ink); background: var(--acid); font-weight: 750; }
+.filters button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
+.issue { border: 1px dashed #996414; background: #fff9e9; padding: 18px; }
+.issue[data-implementation="partial"] { border: 1px solid var(--blue); background: #f1f4ff; }
+.issue[data-state="closed"] { background: #eaeae7; border-color: var(--muted); }
+.issue h4 { margin: 12px 0 9px; font-size: .97rem; line-height: 1.45; }
+.issue p { font-size: .82rem; line-height: 1.6; color: var(--muted); margin: 8px 0 0; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge { border: 1px solid currentColor; padding: 3px 6px; font: .66rem/1.35 ui-monospace, monospace; text-transform: uppercase; }
+.footnote { font-size: .76rem; line-height: 1.6; color: var(--muted); }
