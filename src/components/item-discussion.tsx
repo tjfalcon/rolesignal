@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { readSession, saveSession } from "@/lib/session";
+import { createDictation, speechConstructor, type DictationController, type DictationState } from "@/lib/dictation";
 
 interface Turn { role: "user" | "assistant"; content: string }
 export interface ItemUpdate {
@@ -34,6 +35,45 @@ export default function ItemDiscussion({ apiOrigin, jobText, requirement, model,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [restored, setRestored] = useState(false);
+  const [canDictate, setCanDictate] = useState(false);
+  const [dictation, setDictation] = useState<DictationState>("idle");
+  const [dictationNotice, setDictationNotice] = useState("");
+  const microphone = useRef<DictationController | null>(null);
+  const dictating = dictation !== "idle";
+
+  useEffect(() => {
+    setCanDictate(!!speechConstructor());
+    const stop = () => microphone.current?.cancel();
+    const visibility = () => { if (document.hidden) stop(); };
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", stop);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", stop);
+    };
+  }, []);
+
+  function toggleDictation() {
+    if (dictating) { microphone.current?.stop(); return; }
+    const Recognition = speechConstructor();
+    if (!Recognition || busy) return;
+    setDictationNotice("");
+    try {
+      const controller = createDictation(Recognition, {
+        text: message, language: navigator.language || "en-US", onText: setMessage,
+        onState: state => {
+          setDictation(state);
+          if (state === "idle") microphone.current = null;
+        },
+        onError: setDictationNotice,
+      });
+      microphone.current = controller;
+      controller.start();
+    } catch {
+      setDictationNotice("Chrome could not open dictation. Your text is preserved; you can keep typing.");
+    }
+  }
 
   useEffect(() => {
     const saved = readSession<{ open: boolean; turns: Turn[]; message: string }>(`item:${sessionKey}`);
@@ -46,7 +86,7 @@ export default function ItemDiscussion({ apiOrigin, jobText, requirement, model,
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!message.trim() || busy) return;
+    if (!message.trim() || busy || dictating) return;
     const conversation: Turn[] = [...turns, { role: "user", content: message.trim() }];
     setBusy(true);
     setError("");
@@ -70,7 +110,10 @@ export default function ItemDiscussion({ apiOrigin, jobText, requirement, model,
   }
 
   return <div className="itemDiscussion">
-    <button className="discussButton" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <button className="discussButton" type="button" aria-expanded={open} onClick={() => {
+      if (open) microphone.current?.cancel();
+      setOpen(!open);
+    }}>
       <span aria-hidden="true">↳</span> {turns.length ? "Continue discussion" : "Discuss this item"}
     </button>
     {open && <div className="discussionBody">
@@ -85,11 +128,31 @@ export default function ItemDiscussion({ apiOrigin, jobText, requirement, model,
         <label>Discuss this requirement
           <textarea className="chatInput" value={message} maxLength={2000} required
             placeholder="For example: I built an LLM feature in Ask Assistant. What does that establish here?"
-            onChange={event => setMessage(event.target.value)} disabled={busy} />
+            onChange={event => setMessage(event.target.value)} disabled={busy || dictating} />
         </label>
-        <button className="analyze" type="submit" disabled={busy || !message.trim()}>
-          {busy ? "Reviewing this item…" : "Send to AI"}
-        </button>
+        <div className="discussionActions">
+          <button className="dictateButton" type="button" onClick={toggleDictation}
+            disabled={!canDictate || busy || dictation === "stopping" || (!dictating && message.length >= 2000)}
+            aria-pressed={dictating}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="12" rx="3" />
+              <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8" />
+            </svg>
+            {dictation === "stopping" ? "Finishing dictation…" : dictating ? "Stop dictation" : "Dictate"}
+          </button>
+          <button className="analyze" type="submit" disabled={busy || dictating || !message.trim()}>
+            {busy ? "Reviewing this item…" : "Send to AI"}
+          </button>
+        </div>
+        <p className="dictationStatus" role="status" aria-live="polite">
+          {dictation === "starting" ? "Waiting for Chrome’s microphone permission…"
+            : dictation === "listening" ? "Listening… speak now. Stop dictation to edit or send."
+            : dictation === "stopping" ? "Finishing the transcript…"
+            : dictationNotice || (canDictate
+              ? "Dictation uses Chrome’s speech service. Review the text before sending it to AI."
+              : "Dictation is unavailable in this browser. You can still type, or use Chrome over HTTPS.")}
+        </p>
       </form>
       {error && <p className="error" role="alert">{error}</p>}
     </div>}

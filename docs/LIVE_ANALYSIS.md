@@ -11,6 +11,19 @@ the assessment up or down, ask for clarification, or exclude an item with a visi
 Excluded items remain visible and can be restored. Discussions are scoped to the submitted job;
 candidate clarifications do not modify or activate global profile evidence.
 
+Choose **Dictate** in an item discussion to enter a draft by microphone. Chrome asks for
+microphone permission when needed. **Stop dictation** finishes the transcript; edit it and select
+**Send to AI** yourself. Dictation never automatically submits a message. Speech recognition uses
+Chrome's speech service (which may process audio remotely), not an additional OpenAI model or
+transcription API. Only the resulting text enters the existing discussion request.
+See [Chrome's speech API documentation](https://developer.chrome.com/blog/voice-driven-web-apps-introduction-to-the-web-speech-api).
+
+Capture stops when the discussion closes, the tab becomes hidden, the component unmounts,
+another item starts dictating, or one minute elapses. Interim speech is updated without duplicating
+earlier words; the existing 2,000-character message limit applies. Permission denial, unavailable
+microphones, and browser speech failures leave typing available. This is draft dictation;
+continuous conversational live mode is a separate future feature.
+
 Job drafts, completed results, exclusions, item discussions and the administrator token are
 stored only in expiring browser storage. Refreshing or reopening a tab restores them. Activity
 renews live records; eight idle hours expires them. The editor reconnects with the restored
