@@ -19,6 +19,7 @@ jobs:
       - run: npm run test:session
       - run: npm run test:roadmap
       - run: npm run test:dictation
+      - run: npm run test:theme
       - run: npm run build
 
   api-and-evals:

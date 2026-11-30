@@ -183,11 +183,7 @@ export function roadmapDiagram(issues: RoadmapIssue[], ordered: boolean): string
   }) : [];
   const classes = issues.slice(0, 30).map(issue =>
     `  class issue${issue.number} ${issue.inProgress ? "working" : issue.state === "closed" ? "closed" : issue.implementation === "partial" ? "partial" : "planned"}`);
-  return ["flowchart LR", ...nodes, ...edges,
-    "  classDef planned fill:#fff4d5,stroke:#996414,stroke-dasharray:5 4,color:#332400",
-    "  classDef partial fill:#eef3ff,stroke:#2f5cff,color:#10204d",
-    "  classDef working fill:#e4f6ed,stroke:#286244,stroke-width:3px,color:#153624",
-    "  classDef closed fill:#ededeb,stroke:#63675f,color:#343731", ...classes].join("\n");
+  return ["flowchart LR", ...nodes, ...edges, ...classes].join("\n");
 }
 
 export function shouldRefreshRoadmap(active: boolean, visible: boolean, lastAttemptAt: number, now: number): boolean {

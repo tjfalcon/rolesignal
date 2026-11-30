@@ -22,7 +22,6 @@ const aiDiagram = `flowchart TB
   end
   Limits -->|Sections and whole evidence snapshot| Model[OpenAI structured review]
   Model -->|Untrusted proposal| Check
-  classDef boundary fill:#e8edff,stroke:#2f5cff,color:#161915
   class Limits,Check boundary`;
 
 const deliveryDiagram = `flowchart TB

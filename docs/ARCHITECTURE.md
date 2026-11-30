@@ -123,6 +123,9 @@ flowchart TB
   the deadline. Blocked storage leaves React state usable until the page is lost. A successful
   new analysis resets visible exclusions, reviewed items and discussion cost and uses new discussion
   keys; older stored discussions can remain until expiry. “Reset example” changes input only.
+  A separate `rolesignal:theme` preference has no idle expiry; Auto removes the override and follows
+  the system appearance. The root prepaint script and theme control share its validation policy
+  ([theme rules](../src/lib/theme.ts)); diagram palettes update in the browser with the theme.
 - **API:** `ANALYSES` is a 50-entry insertion-ordered process cache of initial results. Raw job text
   is processed per request; returned sections also retain posting text in cached/browser results.
   Eviction/restart loses cache entries; another Vercel instance may not have them.
@@ -187,7 +190,10 @@ The configured Vercel build is a separate delivery path; repository configuratio
 that GitHub CI completion gates deployment. Continuous improvement follows reviewed fit
 disagreements into focused cases and bounded changes, then rechecks quality, cost and latency.
 The UI supports human review through plain status names, visible unknowns/fallbacks, source
-locators, reversible exclusions, keyboard tabs and zoom/scroll/source views for diagrams.
+locators, reversible exclusions, keyboard tabs, system-aware light/dark themes and zoom/scroll/source
+views for diagrams. Five theme tests cover initial paint, preference persistence, blocked storage,
+semantic diagram colors and representative text contrast; manual desktop/mobile checks verified
+switching, reload persistence, Auto behavior and diagram retheming.
 
 ### Status, next feature and verification
 
