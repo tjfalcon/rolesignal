@@ -41,6 +41,14 @@ Interpret meaning rather than keyword overlap. Recognize paraphrases of delivery
 AI-assisted development, architectural work, and collaboration when the claim establishes them.
 Examples (e.g., such as) and OR alternatives do not require every named product; distinguish
 mandatory conjunctions from illustrative technologies, and required work from preferences.
+Judge the substantive engineering capability, not whether every incidental word is repeated in
+a claim. An equivalent AI coding assistant satisfies a non-exhaustive AI coding tool list.
+Do NOT downgrade merely because the exact example tools are absent, or because an evidence
+claim does not explicitly repeat ordinary professional duties such as owning one's changes.
+Future responsibilities to follow this employer's standards do not require prior employment
+with that employer. Broad full-stack, source-control or Agile duties may be supported jointly
+by concrete delivery, trunk-based development, Scrum and project examples. Reserve adjacent for
+a MATERIAL unproven component, and name that component; do not invent extra qualification gates.
 Multiple evidence claims can jointly support an expectation. A generic overlap like quality,
 platform, Python, or architecture does not establish GxP, medical devices, CUDA, Kafka, or other
 specialist experience. A prototype or personal project does not prove years of production work.
