@@ -29,3 +29,25 @@ def test_local_draft_is_versioned_private_and_disposable(monkeypatch: pytest.Mon
     assert client.post("/v1/analyze", json={**pinned, "reviewed_facts": []}).status_code == 409
     monkeypatch.setenv("VERCEL", "1")
     assert client.post("/v1/analyze", json=DRAFT).status_code == 403
+
+
+def test_reviewed_correction_changes_only_the_draft(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ROLESIGNAL_LOCAL_DRAFTS", "1")
+    monkeypatch.delenv("VERCEL", raising=False)
+    client = TestClient(app, base_url="http://localhost", client=("127.0.0.1", 1234))
+    job = {
+        "job_text": "Responsibilities\n- Operate Kubernetes clusters for the "
+        "enterprise payments team across regions."
+    }
+    fact = (
+        "Job conversation · Atlas\nI operated Kubernetes clusters for the "
+        "enterprise payments team across regions."
+    )
+    before = client.post("/v1/analyze", json=job).json()
+    after = client.post("/v1/analyze", json={**job, "reviewed_facts": [fact, fact]}).json()
+    assert len(after["evidence"]) == len(before["evidence"]) + 1
+    source = after["evidence"][-1]
+    assert source["source_locator"] == "Job conversation · Atlas"
+    assert source["id"] in after["assessments"][0]["evidence_ids"]
+    assert after["decision"]["signal"] != before["decision"]["signal"]
+    assert client.post("/v1/analyze", json=job).json()["decision"] == before["decision"]

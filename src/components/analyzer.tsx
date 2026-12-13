@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { compareRuns } from "@/lib/job-chat";
 import JobChat from "@/components/job-chat";
 import ItemDiscussion, { ItemUpdate } from "@/components/item-discussion";
 import { acceptFact, rememberRun, readSession, saveSession, touchSessions } from "@/lib/session";
@@ -49,6 +50,7 @@ interface Finding {
 }
 
 export interface FitAnalysis {
+  comparison?: ReturnType<typeof compareRuns>;
   direction?: string;
   attendance?: string;
   decision?: {
@@ -117,6 +119,7 @@ export default function Analyzer() {
   const [note, setNote] = useState("");
   const [draft, setDraft] = useState<string[]>([]);
   const [facts, setFacts] = useState<string[]>([]);
+  const [activeFacts, setActiveFacts] = useState<string[]>([]);
   const [history, setHistory] = useState<Run[]>([]);
   const [direction, setDirection] = useState("unspecified");
   const [attendance, setAttendance] = useState("unknown");
@@ -129,11 +132,12 @@ export default function Analyzer() {
   const [restored, setRestored] = useState(false);
 
   useEffect(() => {
-    const saved = readSession<{ note?: string; draft?: string[]; facts?: string[]; history?: Run[]; jobText: string; useAI: boolean; model: string;
+    const saved = readSession<{ activeFacts?: string[]; note?: string; draft?: string[]; facts?: string[]; history?: Run[]; jobText: string; useAI: boolean; model: string;
       analysis: FitAnalysis | null; analyzedJob: string; excluded: Record<string, string>;
       reviewedItems: string[]; discussionCost: number }>(analysisKey);
     if (saved && typeof saved.jobText === "string") {
       if (localDrafts) {
+        setActiveFacts(saved.activeFacts ?? []);
         setNote(saved.note ?? ""); setDraft(saved.draft ?? []);
         setFacts(saved.facts ?? []); setHistory(saved.history ?? []);
       }
@@ -163,8 +167,8 @@ export default function Analyzer() {
 
   useEffect(() => {
     if (restored) saveSession(analysisKey, { jobText, useAI, model, analysis, analyzedJob,
-      excluded, reviewedItems, discussionCost, history, note, facts, draft });
-  }, [restored, jobText, useAI, model, analysis, analyzedJob, excluded, reviewedItems, discussionCost, history, note, facts, draft]);
+      excluded, reviewedItems, discussionCost, history, note, facts, draft, activeFacts });
+  }, [restored, jobText, useAI, model, analysis, analyzedJob, excluded, reviewedItems, discussionCost, history, note, facts, draft, activeFacts]);
 
   const evidence = useMemo(
     () => new Map(analysis?.evidence.map((item) => [item.id, item]) ?? []),
@@ -226,10 +230,19 @@ export default function Analyzer() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void analyze(jobText, []);
+    void analyze(jobText, activeFacts);
   }
 
-  async function analyze(text: string, snapshot: string[]) {
+  function acceptCorrection(fact: string) {
+    if (loading || jobText !== analyzedJob || direction !== analysis?.direction || attendance !== analysis?.attendance)
+      return "Rerun the changed job or preferences before accepting.";
+    const next = acceptFact(draft, fact);
+    if (next === draft) return "Already in the draft or the draft is full.";
+    void analyze(analyzedJob, next, true);
+    return "";
+  }
+
+  async function analyze(text: string, snapshot: string[], commitDraft = false) {
     setLoading(true);
     setError("");
 
@@ -242,7 +255,11 @@ export default function Analyzer() {
       if (response.status === 403 && snapshot.length) throw new Error("Enable ROLESIGNAL_LOCAL_DRAFTS=1 on the local API");
       if (!response.ok) throw new Error(`Analysis failed (${response.status})`);
       const result = await response.json() as FitAnalysis;
+      if (analysis && analyzedJob === text && snapshot.length) {
+        result.comparison = compareRuns(analysis, result);
+      }
       archive();
+      if (commitDraft) setDraft(snapshot);
       setFacts(snapshot);
       if (text !== analyzedJob) setNote("");
       generation.current = result.analysis_id;
@@ -306,8 +323,8 @@ export default function Analyzer() {
               <option value="gpt-6.1-terra">Terra</option>
             </select>
           </label>
-          <p>AI reviews meaning against your public evidence and checks citations.
-            Job text and public evidence are sent to OpenAI. Luna and Terra only; $0.05 maximum per request.</p>
+          <p>AI reviews meaning against your selected evidence and checks citations.
+            Job text and selected evidence, including active local corrections, are sent to OpenAI. Luna and Terra only; $0.05 maximum per request.</p>
         </div>
         <div className="formFoot">
           <span>{jobText.length.toLocaleString()} characters</span>
@@ -331,7 +348,10 @@ export default function Analyzer() {
           {draft.length > 0 && <>
             <p>AI review and discussions send draft facts to OpenAI. Turn off AI review for a local rerun.</p>
             <button type="button" className="analyze" onClick={() => void analyze(analyzedJob, draft)}>Rerun with draft</button>
+            {JSON.stringify(facts) === JSON.stringify(draft) && JSON.stringify(activeFacts) !== JSON.stringify(draft) &&
+              <button type="button" className="discussButton" onClick={() => setActiveFacts([...facts])}>Use this reviewed version by default in this local session</button>}
           </>}
+          {activeFacts.length > 0 && <button type="button" className="discussButton" onClick={() => setActiveFacts([])}>Restore default profile for future jobs</button>}
         </fieldset>}
         {error && <p className="error" role="alert">{error}. Start the Python API or configure the hosted API URL.</p>}
       </form>
@@ -344,7 +364,7 @@ export default function Analyzer() {
         </div>
 
         {facts.length > 0 && <p>Discussions send this run’s draft facts to OpenAI.</p>}
-        {analysis?.profile_version && <p>{facts.length ? "Draft" : "Active"} profile at analysis · {analysis.profile_version.slice(0, 12)}</p>}
+        {analysis?.profile_version && <p>{facts.length ? "Local version" : "Default"} profile at analysis · {analysis.profile_version.slice(0, 12)}</p>}
         {!analysis ? (
           <div className="empty">
             <strong>Run the preloaded example.</strong>
@@ -365,7 +385,18 @@ export default function Analyzer() {
               </details>
               <p>{decision.what_would_change}</p>
             </section>}
-            {decision && <JobChat key={analysis.analysis_id} analysis={analysis} origin={API_ORIGIN} useAI={useAI}
+            {analysis.comparison && <section className="discussionBody">
+              <h3>Changes since the previous run</h3>
+              <p>{analysis.comparison.from?.replaceAll("_"," ")} → {analysis.comparison.to?.replaceAll("_"," ")}</p>
+              {!analysis.comparison.changes.length && <p>No requirement or citation changed.</p>}
+              {analysis.comparison.changes.map(change => <div key={change.text}>
+                <strong>{change.text}</strong>
+                <p>{change.from} → {change.to}</p>
+                <p>Sources before · {change.previous.join(", ") || "None"}</p>
+                <p>Sources now · {change.sources.join(", ") || "None"}</p>
+              </div>)}
+            </section>}
+            {decision && <JobChat disabled={loading} onAccept={localDrafts ? acceptCorrection : undefined} key={analysis.analysis_id} analysis={analysis} origin={API_ORIGIN} useAI={useAI}
               onCost={cost => { if (generation.current === analysis.analysis_id) setDiscussionCost(c => c + cost); }} />}
             <div className="scorecard">
               <span className="reviewStatus">{analysis.metrics.analysis_method === "ai"

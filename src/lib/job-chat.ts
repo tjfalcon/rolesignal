@@ -51,3 +51,35 @@ export function explain(a: FitAnalysis, question: string, previous?: string, rou
   }
   return {question, answer: lines.join("\n\n"), focus: selected?.id};
 }
+
+export function propose(project: string, statement: string) {
+  const context = project.trim().replace(/\s+/g, " ");
+  const claim = statement.trim().replace(/\s+/g, " ");
+  if (context.length < 3 || /^(unknown|n\/a|unsure|various|multiple|many|several)$/i.test(context))
+    return {question:"Which specific project or employer was this for?"};
+  if (!/^I\s+\S+\s+\S+/i.test(claim) || /\?|\b(would|could|might|never|didn't|not|learning|want to|plan to)\b/i.test(claim))
+    return {question:"What did you personally deliver? Describe one completed contribution starting with “I”."};
+  const fact = "Job conversation · " + context + "\n" + claim;
+  if (fact.length > 500) return {question:"Shorten the project and contribution to fit 500 characters."};
+  return {fact};
+}
+
+export function compareRuns(before: FitAnalysis, after: FitAnalysis) {
+  function entries(run: FitAnalysis) {
+    return new Map(run.requirements.map(row => {
+      const status = run.assessments.find(item => item.requirement_id === row.id);
+      return [row.text, { status: status?.status ?? "unknown",
+        sources: status?.evidence_ids.map(id => run.evidence.find(e => e.id === id)?.source_locator ?? id) ?? [] }];
+    }));
+  }
+  const a = entries(before), b = entries(after);
+  const changes = [];
+  for (const text of new Set([...a.keys(), ...b.keys()])) {
+    const old = a.get(text), current = b.get(text);
+    if (JSON.stringify(old) !== JSON.stringify(current)) changes.push({
+      text, from: old?.status ?? "absent", to: current?.status ?? "absent",
+      previous: old?.sources ?? [], sources: current?.sources ?? [],
+    });
+  }
+  return {from:before.decision?.signal, to:after.decision?.signal, changes};
+}
