@@ -51,7 +51,7 @@ def test_pdf_limits(monkeypatch: pytest.MonkeyPatch) -> None:
         is_encrypted=False, pages=[SimpleNamespace(extract_text=lambda: "A\nB")]
     )
     monkeypatch.setattr(
-        "api.documents.import_module",
+        "api.document_text.import_module",
         lambda name: SimpleNamespace(PdfReader=lambda *a, **kw: reader),
     )
     assert extract(b"pdf", "pdf")[1] == {"locator": "Page 1, line 2", "text": "B"}
@@ -77,6 +77,7 @@ def test_real_pdf_worker(local: TestClient) -> None:
         table += b"%010d 00000 n \n" % len(pdf)
         pdf += b"%d 0 obj\n" % index + obj + b"\nendobj\n"
     pdf += table + b"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % len(pdf)
+    assert extract(pdf, "pdf")[0]["text"] == "Build React applications"
     response = local.post("/v1/local/extract/pdf", content=pdf)
     assert response.json() == [{"locator": "Page 1, line 1", "text": "Build React applications"}]
 
@@ -98,7 +99,7 @@ def test_worker_protocol(
     import runpy
     import sys
 
-    import api.documents
+    import api.document_text
 
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setitem(
@@ -106,7 +107,7 @@ def test_worker_protocol(
     )
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b"example")))
     monkeypatch.setattr(
-        api.documents, "extract", lambda data, kind: [{"text": data.decode(), "kind": kind}]
+        api.document_text, "extract", lambda data, kind: [{"text": data.decode(), "kind": kind}]
     )
     runpy.run_module("api.pdf_worker", run_name="__main__")
     assert "example" in capsys.readouterr().out

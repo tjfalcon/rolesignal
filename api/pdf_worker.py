@@ -3,7 +3,7 @@
 import json
 import sys
 
-from api.documents import extract
+from api.document_text import extract
 
 if __name__ == "__main__":
     if sys.platform == "linux":
