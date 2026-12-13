@@ -41,7 +41,22 @@ interface Assessment {
   citations?: { evidence_id: string; quote: string }[];
 }
 
+interface Finding {
+  explanation: string;
+  requirement_texts: string[];
+  evidence_ids: string[];
+}
+
 interface FitAnalysis {
+  direction?: string;
+  attendance?: string;
+  decision?: {
+    signal: string;
+    decisive_reason: Finding;
+    top_gap: Finding | null;
+    unknowns: string[];
+    what_would_change: string;
+  };
   profile_version?: string;
   analysis_id: string;
   sections: JobSection[];
@@ -102,6 +117,13 @@ export default function Analyzer() {
   const [draft, setDraft] = useState<string[]>([]);
   const [facts, setFacts] = useState<string[]>([]);
   const [history, setHistory] = useState<Run[]>([]);
+  const [direction, setDirection] = useState("unspecified");
+  const [attendance, setAttendance] = useState("unknown");
+  function editPosting(text: string) {
+    setJobText(text);
+    setDirection("unspecified");
+    setAttendance("unknown");
+  }
   const generation = useRef("");
   const [restored, setRestored] = useState(false);
 
@@ -116,6 +138,10 @@ export default function Analyzer() {
       }
       setJobText(saved.jobText); setUseAI(saved.useAI !== false);
       setModel(saved.model === "gpt-6.1-terra" ? saved.model : "gpt-6-luna");
+      if (saved.jobText === saved.analyzedJob) {
+        setDirection(saved.analysis?.direction ?? "unspecified");
+        setAttendance(saved.analysis?.attendance ?? "unknown");
+      }
       setAnalysis(saved.analysis ?? null); setAnalyzedJob(saved.analyzedJob ?? "");
       setExcluded(saved.excluded ?? {}); setReviewedItems(saved.reviewedItems ?? []);
       setDiscussionCost(saved.discussionCost ?? 0);
@@ -150,8 +176,20 @@ export default function Analyzer() {
   const visibleAssessments = analysis?.assessments.filter(item => !excluded[item.requirement_id]) ?? [];
   const counts = { supported: 0, adjacent: 0, missing: 0, unknown: 0 };
   visibleAssessments.forEach(item => counts[item.status]++);
-  const assessed = visibleAssessments.length - counts.unknown;
-  const coverage = assessed ? Math.round((counts.supported + counts.adjacent) / assessed * 100) : 0;
+  const decision = analysis?.decision;
+  function renderFinding(finding: Finding) {
+    return <div>
+      <p>{finding.explanation}</p>
+      {finding.requirement_texts.map(text => <q key={text}>{text}</q>)}
+      {finding.evidence_ids.map(id => {
+        const item = evidence.get(id);
+        return item && <details key={id}>
+          <summary>{item.source} · {item.source_locator}</summary>
+          <p>{item.claim}</p>
+        </details>;
+      })}
+    </div>;
+  }
 
   function applyItemUpdate(id: string, update: ItemUpdate) {
     setDiscussionCost(value => value + (update.metrics.estimated_cost_usd ?? 0));
@@ -178,6 +216,8 @@ export default function Analyzer() {
   function resume(run: Run) {
     archive();
     generation.current = run.analysis.analysis_id;
+    setDirection(run.analysis.direction ?? "unspecified");
+    setAttendance(run.analysis.attendance ?? "unknown");
     setAnalysis(run.analysis); setAnalyzedJob(run.analyzedJob); setJobText(run.analyzedJob);
     setNote(run.note); setFacts(run.facts); setExcluded(run.excluded);
     setReviewedItems(run.reviewedItems); setDiscussionCost(run.discussionCost); setError("");
@@ -196,7 +236,7 @@ export default function Analyzer() {
       const response = await fetch(`${API_ORIGIN}/v1/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ job_text: text, reviewed_facts: snapshot, candidate_profile_id: "demo-thomas", use_ai: useAI, model }),
+        body: JSON.stringify({ job_text: text, career_direction: direction, attendance, reviewed_facts: snapshot, candidate_profile_id: "demo-thomas", use_ai: useAI, model }),
       });
       if (response.status === 403 && snapshot.length) throw new Error("Enable ROLESIGNAL_LOCAL_DRAFTS=1 on the local API");
       if (!response.ok) throw new Error(`Analysis failed (${response.status})`);
@@ -205,7 +245,7 @@ export default function Analyzer() {
       setFacts(snapshot);
       if (text !== analyzedJob) setNote("");
       generation.current = result.analysis_id;
-      setAnalysis(result);
+      setAnalysis({ ...result, direction, attendance });
       setAnalyzedJob(text);
       setExcluded({});
       setReviewedItems([]);
@@ -222,7 +262,7 @@ export default function Analyzer() {
       <form className="inputPanel" onSubmit={submit}>
         <div className="panelHead">
           <div><span>01</span><h2>Job description</h2></div>
-          <button type="button" disabled={loading} onClick={() => setJobText(sampleJob)}>Reset example</button>
+          <button type="button" disabled={loading} onClick={() => editPosting(sampleJob)}>Reset example</button>
         </div>
         {localDrafts && history.length > 0 && <label>Resume a previous analysis
           <select disabled={loading} value="" onChange={e => { if (e.target.value) resume(history[Number(e.target.value)]); }}>
@@ -239,9 +279,23 @@ export default function Analyzer() {
           minLength={80}
           maxLength={30000}
           value={jobText}
-          onChange={(event) => setJobText(event.target.value)}
+          onChange={(event) => editPosting(event.target.value)}
           required
         />
+        <label className="fitPreference">Career direction for this job
+          <select value={direction} disabled={loading} onChange={e => setDirection(e.target.value)}>
+            <option value="unspecified">No preference supplied</option>
+            <option value="aligned">Matches my goals</option>
+            <option value="outside">Outside my goals · dealbreaker</option>
+          </select>
+        </label>
+        <label>Attendance for this job
+          <select value={attendance} disabled={loading} onChange={e => setAttendance(e.target.value)}>
+            <option value="unknown">Needs confirmation</option>
+            <option value="conditional">Willing to relocate for the right pay</option>
+            <option value="blocked">I cannot meet the location requirement</option>
+          </select>
+        </label>
         <div className="aiControls">
           <label className="aiToggle"><input type="checkbox" checked={useAI}
             onChange={event => setUseAI(event.target.checked)} /> Use AI review</label>
@@ -283,7 +337,7 @@ export default function Analyzer() {
 
       <section className="results" aria-live="polite">
         <div className="panelHead resultHead">
-          <div><span>02</span><h2>Evidence map</h2></div>
+          <div><span>02</span><h2>Job fit</h2></div>
           {analysis && <small>{analysis.metrics.latency_ms} ms · {analysis.metrics.estimated_cost_usd === null
             ? "cost unavailable" : `~$${(analysis.metrics.estimated_cost_usd + discussionCost).toFixed(4)}`}</small>}
         </div>
@@ -297,6 +351,19 @@ export default function Analyzer() {
           </div>
         ) : (
           <>
+            {decision && <section className="fitSignal" aria-label="Fit at analysis">
+              <h3>{decision.signal.replaceAll("_", " ")}</h3>
+              {(reviewedItems.length > 0 || analyzedJob !== jobText || direction !== analysis.direction ||
+                attendance !== analysis.attendance) && <strong>Earlier result · rerun to update the signal.</strong>}
+              {renderFinding(decision.decisive_reason)}
+              {decision.top_gap && decision.top_gap.explanation !== decision.decisive_reason.explanation &&
+                renderFinding(decision.top_gap)}
+              <details className="fitUnknowns">
+                <summary>Needs review · {decision.unknowns.length} unresolved</summary>
+                {decision.unknowns.map(value => value.replaceAll("_", " ")).join(", ")}
+              </details>
+              <p>{decision.what_would_change}</p>
+            </section>}
             <div className="scorecard">
               <span className="reviewStatus">{analysis.metrics.analysis_method === "ai"
                 ? `AI review completed · ${analysis.metrics.model === "gpt-6.1-terra" ? "Terra" : "Luna"}${analysis.metrics.validation_warnings ? " · source review needed" : ""}`
@@ -309,8 +376,6 @@ export default function Analyzer() {
                 <span><b>{counts.missing}</b> not evidenced</span>
                 <span><b>{counts.unknown}</b> need confirmation</span>
               </div>
-              <p>{coverage}% evidence coverage across {assessed} assessed work items.
-                This is not a job-match score. Confirmation items are shown separately.</p>
               {(analysis.metrics.analysis_method !== "ai" || !!analysis.metrics.validation_warnings)
                 && <p className="reviewNotice">{analysis.limitations[1]}</p>}
             </div>

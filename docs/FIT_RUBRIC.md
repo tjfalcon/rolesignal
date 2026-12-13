@@ -3,8 +3,7 @@
 Status: **draft for Thomas review**, 2026-11-25. Implements the evaluation foundation for
 [Core 01, #36](https://github.com/tjfalcon/rolesignal/issues/36), first in the
 [active delivery order, #41](https://github.com/tjfalcon/rolesignal/issues/41).
-This increment defines a proposed output contract and measures the existing analyzer. It does
-not implement fit synthesis or change public scoring, API responses, or the UI.
+This increment defines a proposed output contract and measures the existing analyzer. Core 03 adds synthesis and a source-linked result.
 
 ## What the signal means
 
@@ -148,8 +147,7 @@ and fictional `synthetic` fixtures. SHA-256 snapshots pin their validated conten
 change requires deliberate label review and snapshot update.
 
 The confirmed-location-blocker example includes a **fictional scenario-only** candidate condition.
-It is not Thomas's location preference and is never written to a profile. The current analyzer
-cannot consume this extra context; the baseline states that limitation.
+It is not Thomas's location preference and is never written to a profile. The analyzer receives only the explicit attendance choice.
 
 Each case supplies the full posting, expected signal, decisive reason, top gap, unknowns,
 what would change the decision, requirement checks, and a review record. The review validator
@@ -170,9 +168,9 @@ no database access or external model call. API tests verify the same observation
 an input failure, not silently repaired, padded, or counted as an insufficient-information verdict.
 No fit label is inferred from `evidence_coverage`.
 
-The [recorded baseline](../evals/CORE_FIT_BASELINE.md) reports overall decisions as **unavailable**
-because the current app does not return them. Until synthesis exists, this is an end-to-end
-evaluation harness with observed component failures, not evidence of end-to-end fit accuracy.
+The [recorded baseline](../evals/CORE_FIT_BASELINE.md) reports decisions for valid
+requests. Input failures remain unavailable. An exact label match does not establish
+that the selected reasons, citations or unknowns are correct.
 
 The JSON report includes:
 
@@ -204,7 +202,6 @@ Before treating a fit threshold as final, review every Strong/Poor disagreement 
 that every positive claim is supported in full, and confirm that unknown constraints remain visible.
 No calibrated percentage or numerical acceptance threshold is claimed by this draft.
 
-Next in the ordered track is local job context and profile drafts (#42), followed by fit synthesis
-and result UI (#37). The measured extraction/assessment defects belong in that later reliability
-work. Conversation, correction, uploads, pipeline workflows, and hosted authentication remain in
-their respective later issues.
+Core 03 uses the same contract in the API and the offline evaluator. Future changes
+to the scoring rules should be assessed against the reviewed cases and inspected
+for unsupported claims before expanding the workflow.

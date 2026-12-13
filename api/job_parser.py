@@ -230,7 +230,10 @@ def classify_requirement_type(text: str, skills: list[str]) -> RequirementType:
         r"(?:job type:\s*)?(?:full-time|part-time|contract|temporary|internship)", lowered
     ):
         return RequirementType.SCHEDULE
-    if any(term in lowered for term in ("remote", "hybrid", "location", "travel", "based in")):
+    if any(
+        term in lowered
+        for term in ("remote", "hybrid", "onsite", "on-site", "location", "travel", "based in")
+    ):
         return RequirementType.LOCATION
     if any(term in lowered for term in ("salary", "compensation", "pay range")):
         return RequirementType.COMPENSATION

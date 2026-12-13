@@ -144,6 +144,8 @@ def analyze(payload: AnalyzeRequest, request: Request) -> FitAnalysis:
                 payload.job_text,
                 payload.candidate_profile_id,
                 backend=backend,
+                career_direction=payload.career_direction,
+                attendance=payload.attendance,
                 reviewer=OpenAIProvider(payload.model),
                 ai_requested=True,
             )
@@ -152,6 +154,8 @@ def analyze(payload: AnalyzeRequest, request: Request) -> FitAnalysis:
             payload.job_text,
             payload.candidate_profile_id,
             backend=backend,
+            career_direction=payload.career_direction,
+            attendance=payload.attendance,
             ai_requested=payload.use_ai,
         )
     if payload.reviewed_facts:
