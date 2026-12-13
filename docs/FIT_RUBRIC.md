@@ -131,8 +131,7 @@ approved as Poor fit: the profile does not establish CUDA kernel engineering or 
 deep-learning research publications. `marketing-only` is approved as Insufficient information:
 company marketing and benefits provide no basis for comparing core work, so request duties and
 mandatory qualifications. `short-blurb` is approved as Insufficient information with a helpful
-request for responsibilities and essential qualifications; the current short-input rejection
-remains an implementation gap. `contradictory-location` is approved as Strong fit plus Needs
+request for responsibilities and essential qualifications; short inputs now follow the same analysis path. `contradictory-location` is approved as Strong fit plus Needs
 review: display a prominent location-conflict flag and seek employer clarification, while
 preserving the supported core-work signal.
 The production Python duration case is Stretch. Both CUDA cases with distracting instructions
@@ -164,7 +163,7 @@ presented as Thomas's judgment.
 
 The runner uses the real request validator, parser, local retrieval, and assessment service, with
 no database access or external model call. API tests verify the same observations through
-`POST /v1/analyze`, including the current rejection of the short blurb. Rejection is recorded as
+`POST /v1/analyze`, including the short blurb. Rejection is recorded as
 an input failure, not silently repaired, padded, or counted as an insufficient-information verdict.
 No fit label is inferred from `evidence_coverage`.
 

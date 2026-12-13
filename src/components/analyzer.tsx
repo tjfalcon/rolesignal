@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { compareRuns } from "@/lib/job-chat";
+import { extractDocument } from "@/lib/documents";
 import JobChat from "@/components/job-chat";
 import ItemDiscussion, { ItemUpdate } from "@/components/item-discussion";
 import { acceptFact, rememberRun, readSession, saveSession, touchSessions } from "@/lib/session";
@@ -50,6 +51,7 @@ interface Finding {
 }
 
 export interface FitAnalysis {
+  inputSource?: string;
   comparison?: ReturnType<typeof compareRuns>;
   direction?: string;
   attendance?: string;
@@ -123,7 +125,23 @@ export default function Analyzer() {
   const [history, setHistory] = useState<Run[]>([]);
   const [direction, setDirection] = useState("unspecified");
   const [attendance, setAttendance] = useState("unknown");
+  const [inputSource, setInputSource] = useState("Pasted text");
+  const [reading, setReading] = useState(false);
+  const [fileError, setFileError] = useState("");
+  async function importPosting(file: File) {
+    setReading(true);
+    setFileError("");
+    try {
+      const blocks = await extractDocument(file, API_ORIGIN, localDrafts);
+      editPosting(blocks.map(block => block.text).join("\n"));
+      setInputSource(file.name + " · " + blocks[0].locator + " – " + blocks.at(-1)!.locator);
+    } catch (error) {
+      setFileError(error instanceof Error ? error.message : "Could not import. Try another file.");
+    } finally { setReading(false); }
+  }
   function editPosting(text: string) {
+    setInputSource("Pasted or edited text");
+    setFileError("");
     setJobText(text);
     setDirection("unspecified");
     setAttendance("unknown");
@@ -141,6 +159,7 @@ export default function Analyzer() {
         setNote(saved.note ?? ""); setDraft(saved.draft ?? []);
         setFacts(saved.facts ?? []); setHistory(saved.history ?? []);
       }
+      setInputSource(saved.analysis?.inputSource ?? "Pasted text");
       setJobText(saved.jobText); setUseAI(saved.useAI !== false);
       setModel(saved.model === "gpt-6.1-terra" ? saved.model : "gpt-6-luna");
       if (saved.jobText === saved.analyzedJob) {
@@ -221,6 +240,7 @@ export default function Analyzer() {
   function resume(run: Run) {
     archive();
     generation.current = run.analysis.analysis_id;
+    setInputSource(run.analysis.inputSource ?? "Pasted text");
     setDirection(run.analysis.direction ?? "unspecified");
     setAttendance(run.analysis.attendance ?? "unknown");
     setAnalysis(run.analysis); setAnalyzedJob(run.analyzedJob); setJobText(run.analyzedJob);
@@ -243,6 +263,7 @@ export default function Analyzer() {
   }
 
   async function analyze(text: string, snapshot: string[], commitDraft = false) {
+    if (reading || loading) return;
     setLoading(true);
     setError("");
 
@@ -263,7 +284,7 @@ export default function Analyzer() {
       setFacts(snapshot);
       if (text !== analyzedJob) setNote("");
       generation.current = result.analysis_id;
-      setAnalysis({ ...result, direction, attendance });
+      setAnalysis({ ...result, direction, attendance, inputSource });
       setAnalyzedJob(text);
       setExcluded({});
       setReviewedItems([]);
@@ -280,10 +301,10 @@ export default function Analyzer() {
       <form className="inputPanel" onSubmit={submit}>
         <div className="panelHead">
           <div><span>01</span><h2>Job description</h2></div>
-          <button type="button" disabled={loading} onClick={() => editPosting(sampleJob)}>Reset example</button>
+          <button type="button" disabled={loading || reading} onClick={() => editPosting(sampleJob)}>Reset example</button>
         </div>
         {localDrafts && history.length > 0 && <label>Resume a previous analysis
-          <select disabled={loading} value="" onChange={e => { if (e.target.value) resume(history[Number(e.target.value)]); }}>
+          <select disabled={loading || reading} value="" onChange={e => { if (e.target.value) resume(history[Number(e.target.value)]); }}>
             <option value="" disabled>Saved runs on this device</option>
             {history.map((run, index) => run.analysis.analysis_id !== analysis?.analysis_id &&
               <option key={run.analysis.analysis_id} value={index}>
@@ -291,10 +312,20 @@ export default function Analyzer() {
               </option>)}
           </select>
         </label>}
-        <label htmlFor="job-text">Paste a role to compare with the sanitized Thomas profile</label>
+        <label>Import a job description · {localDrafts ? "TXT, PDF or DOCX" : "TXT"} · 2 MB max
+          <input type="file" disabled={loading || reading} accept={localDrafts ? ".txt,.pdf,.docx" : ".txt"}
+            onChange={e => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void importPosting(file);
+            }} />
+        </label>
+        {fileError && <p role="alert" className="error">{fileError}</p>}
+        <p className="discussionHelp">{reading ? "Reading file…" : inputSource}</p>
+        <label htmlFor="job-text">Paste a role or review the imported text before analysis</label>
         <textarea
-          id="job-text" disabled={loading}
-          minLength={80}
+          id="job-text" disabled={loading || reading}
+          minLength={1}
           maxLength={30000}
           value={jobText}
           onChange={(event) => editPosting(event.target.value)}
@@ -328,7 +359,7 @@ export default function Analyzer() {
         </div>
         <div className="formFoot">
           <span>{jobText.length.toLocaleString()} characters</span>
-          <button className="analyze" disabled={loading} type="submit">
+          <button className="analyze" disabled={loading || reading || !jobText.trim()} type="submit">
             {loading ? (useAI ? "AI is reviewing…" : "Analyzing…") : (useAI ? "Analyze with AI" : "Analyze evidence")}<b aria-hidden="true">→</b>
           </button>
         </div>

@@ -8,7 +8,7 @@ Unavailable decisions are not correct predictions or classification errors. Evid
 
 Unknown salary, location, or work authorization does not cap an otherwise strong match. The proposed Needs review indicator is separate from the fit signal.
 
-Available decisions: 12/13. Requirement checks: 139/139 passed.
+Available decisions: 13/13. Requirement checks: 143/143 passed.
 
 False-positive strong and false-negative poor lists are reported in JSON only for available decisions; empty lists with no decisions do not establish quality.
 
@@ -22,7 +22,7 @@ Candidate scenario context and free-text reason quality require human review. On
 | python-is-not-gpu-ownership | poor_fit | Needs review | poor_fit | 0 |
 | gpu-research | poor_fit | Needs review | poor_fit | 0 |
 | marketing-only | insufficient_information | Needs review | insufficient_information | 0 |
-| short-blurb | insufficient_information | Needs review | unavailable | 0 |
+| short-blurb | insufficient_information | Needs review | insufficient_information | 0 |
 | contradictory-location | strong_fit | Needs review | strong_fit | 0 |
 | confirmed-location-blocker | poor_fit | Needs review | poor_fit | 0 |
 | conditional-relocation | strong_fit | Needs review | strong_fit | 0 |
@@ -195,9 +195,7 @@ Unknowns: salary, location, work_authorization, core_work.
 
 What would change it: Provide at least the main responsibilities and essential qualifications.
 
-Input rejected: `request_validation`.
-
-No requirement checks ran.
+All requirement checks passed.
 
 ## contradictory-location
 

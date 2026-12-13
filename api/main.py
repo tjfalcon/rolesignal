@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import Response
 
 from api.analyzer import analyze_job
+from api.documents import router as documents_router
 from api.job_parser import classify_category, classify_requirement_type, extract_requirements
 from api.models import (
     AnalysisMetrics,
@@ -87,6 +88,7 @@ app = FastAPI(
     description="Evidence-grounded job requirement analysis.",
     version="0.1.0",
 )
+app.include_router(documents_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[

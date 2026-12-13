@@ -72,10 +72,10 @@ def test_unknown_analysis_is_not_persisted_forever() -> None:
     assert response.status_code == 404
 
 
-def test_rejects_short_or_unknown_profile_inputs() -> None:
+def test_rejects_blank_input() -> None:
     response = client.post(
         "/v1/analyze",
-        json={"candidate_profile_id": "private-upload", "job_text": "too short"},
+        json={"candidate_profile_id": "private-upload", "job_text": "   "},
     )
     assert response.status_code == 422
 

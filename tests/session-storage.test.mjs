@@ -104,3 +104,21 @@ test('reusable contributions require context and review, then show status and ci
   assert.equal(compareRuns({...before,requirements:[]},after).changes[0].from,'absent');
   assert.equal(compareRuns(before,{...after,requirements:[]}).changes[0].to,'absent');
 });
+
+import { extractDocument } from '../src/lib/documents.ts';
+
+test('job text import keeps line numbers and rejects binary and oversized input', async () => {
+  const read = (raw,name='job.txt') => extractDocument(new File([raw],name),'',false);
+  assert.deepEqual(await read('\r\nBuild React apps.'), [{locator:'Line 2',text:'Build React apps.'}]);
+  await assert.rejects(read('x','x.pdf'));
+  await assert.rejects(read('\0'));
+  await assert.rejects(read('x'.repeat(2000001)));
+  const previous = globalThis.fetch;
+  try {
+    const file = new File(['sample'],'job.docx');
+    globalThis.fetch = async () => Response.json([{locator:'Paragraph 1', text:'Read'}]);
+    assert.equal((await extractDocument(file,'',true))[0].text,'Read');
+    globalThis.fetch = async () => new Response('',{status:403});
+    await assert.rejects(extractDocument(file,'',true),/Enable/);
+  } finally { globalThis.fetch = previous; }
+});
