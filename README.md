@@ -6,6 +6,19 @@ This repository is a public applied-AI engineering case study by Thomas Falcon. 
 
 [Open the live demo](https://rolesignal-ten.vercel.app) · [Inspect the public project board](https://github.com/users/tjfalcon/projects/2)
 
+## Local job sessions
+
+Run `ROLESIGNAL_LOCAL_DRAFTS=1 npm run dev` with the default localhost API. Analyze a job,
+enter a job-only note, and confirm it as reusable only after checking the wording. **Rerun
+with draft** uses a copy of the evidence. The normal Analyze button still uses the active
+profile. Draft analysis uses local retrieval. Disable AI review and avoid discussions to
+keep evidence off external AI services. No raw files are accepted.
+
+The development UI retains up to ten prior runs and a shared draft of up to 30 facts in
+browser storage with the existing eight-hour idle expiry. Select a run to recover its posting,
+evidence snapshot, notes and discussions. A changed evidence fingerprint requires a fresh
+analysis before discussion. The hosted demo has no local draft controls.
+
 ## What works now
 
 - Paste a job description and analyze a preloaded sanitized Thomas profile.

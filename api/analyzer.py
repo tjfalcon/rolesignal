@@ -21,6 +21,7 @@ from api.retrieval_backends import (
     RetrievalBackend,
 )
 from api.semantic import ReviewResult, SemanticReviewer, validate_review_items
+from api.workspace import fingerprint
 
 DATA_DIR = Path(__file__).parent / "data"
 logger = logging.getLogger("rolesignal.analysis")
@@ -183,6 +184,7 @@ def analyze_job(
     latency = round((time.perf_counter() - started) * 1000)
     return FitAnalysis(
         analysis_id=str(uuid.uuid4()),
+        profile_version=fingerprint(corpus),
         sections=sections,
         requirements=requirements,
         assessments=assessments,
