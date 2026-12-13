@@ -163,3 +163,24 @@ def test_candidate_constraints_require_confirmation_not_resume_similarity() -> N
     assert constraints
     assert all(item.status == AssessmentStatus.UNKNOWN for item in constraints)
     assert all(not item.evidence_ids for item in constraints)
+
+
+def test_retrieval_miss_preserves_transferable_experience_without_inventing_years() -> None:
+    from api.retrieval_backends import LocalRetrievalBackend
+
+    class MissedDuration(LocalRetrievalBackend):
+        def search(self, query: str, profile_id: str, limit: int = 3) -> list[RankedEvidence]:
+            if "years" in query:
+                return []
+            return super().search(query, profile_id, limit)
+
+    analysis = analyze_job(
+        "Responsibilities\n- Build production Python services for computer vision workflows.\n"
+        "Qualifications\n- Required: At least 10 years of production Python service ownership.",
+        "demo-thomas",
+        backend=MissedDuration(),
+    )
+    assert analysis.decision.signal == "stretch"
+    assert analysis.assessments[1].status == AssessmentStatus.ADJACENT
+    assert analysis.assessments[1].evidence_ids == ["ghost-python"]
+    assert "production_python_years" in analysis.decision.unknowns
