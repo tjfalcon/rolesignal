@@ -88,7 +88,20 @@ def synthesize(
     supported = [r for r in core if by_id[r.id].status == Status.SUPPORTED]
     related = [r for r in core if by_id[r.id].status == Status.ADJACENT]
     gaps = [r for r in work if by_id[r.id].status != Status.SUPPORTED]
-    gaps.sort(key=lambda r: (r.importance != "high", by_id[r.id].status != Status.MISSING))
+    gaps.sort(
+        key=lambda r: (
+            r.importance != "high",
+            by_id[r.id].status != Status.MISSING,
+            r.category != "required",
+        )
+    )
+    for row in gaps:
+        if DURATION.search(row.text):
+            scope = ["production"] if "production" in row.text.lower() else []
+            skills = [re.sub(r"\W+", "_", s).strip("_") for s in row.normalized_skills]
+            key = "_".join([*scope, *skills, "years"])
+            if key not in unknowns:
+                unknowns.append(key)
     gap = (
         finding("The evidence does not fully establish this requirement.", gaps[:1])
         if gaps
@@ -102,8 +115,20 @@ def synthesize(
         prompt = "Clarify the main duties and provide relevant experience."
         gap = None
     elif not supported and not related:
+        gap = finding("The central responsibility has no supporting evidence.", core[:1])
         signal = FitSignal.POOR
-        reason = finding("The profile lacks evidence for the central work.", core[:1])
+        secondary = [r for r in work if r not in core and by_id[r.id].status == Status.SUPPORTED]
+        if secondary:
+            reason = finding(
+                "The cited qualification matches, but the central work remains unsupported.",
+                core[:1] + secondary[:1],
+            )
+            if re.search(r"high[- ]traffic|at scale|large[- ]scale", secondary[0].text, re.I):
+                scaled = [key for key in reason.evidence_ids if "scale" in evidence[key].skill_tags]
+                if scaled:
+                    reason.evidence_ids = scaled
+        else:
+            reason = finding("The profile lacks evidence for the central work.", work[:2])
     elif not supported and any(
         r.importance == "high" and by_id[r.id].status == Status.MISSING for r in gaps
     ):
@@ -111,13 +136,17 @@ def synthesize(
         reason = finding(
             "Related work does not establish a mandatory qualification.", related[:1] + gaps[:1]
         )
+        gap = finding(
+            "The required scope is unverified across these responsibilities.",
+            related[:1] + gaps[:1],
+        )
     elif not supported and any(r.importance == "high" and r.category == "required" for r in gaps):
         signal = FitSignal.STRETCH
-        reason = finding("Transferable experience leaves a substantial required gap.", related[:1])
+        reason = finding("Transferable experience leaves a substantial required gap.", gaps[:1])
     elif gaps:
         signal = FitSignal.PLAUSIBLE
         reason = finding(
-            "Relevant experience supports part of the work.", (supported or related)[:1]
+            "Relevant experience supports part of the work.", (related or supported)[:1]
         )
     else:
         signal = FitSignal.STRONG
@@ -126,7 +155,18 @@ def synthesize(
             supported[:2],
         )
     if gap:
+        # A partial citation supports the reason for transferability, never the missing claim.
+        gap.evidence_ids = []
         prompt = "Provide a concrete example covering the gap or clarify whether it is mandatory."
+    elif signal == FitSignal.STRONG:
+        optional = [
+            r for r in rows if r.category == "preferred" and by_id[r.id].status != Status.SUPPORTED
+        ]
+        if optional:
+            gap = finding(
+                "This preference is unverified and does not lower the core fit.", optional[:1]
+            )
+            gap.evidence_ids = []
     if direction == "outside" and signal != FitSignal.INSUFFICIENT:
         signal = FitSignal.POOR
         reason = finding("You marked this work as outside your career goals.", core[:1])
@@ -152,6 +192,9 @@ def synthesize(
     elif any("remote" in r.text.lower() for r in locations) and any(
         re.search(r"on-?site", r.text, re.I) for r in locations
     ):
+        reason.requirement_texts.extend(r.text for r in locations)
+        if signal == FitSignal.STRONG:
+            gap = finding("Work location needs clarification.", locations)
         prompt = (
             "The posting mentions both remote and onsite work. Confirm attendance expectations."
         )

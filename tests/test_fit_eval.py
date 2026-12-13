@@ -378,3 +378,23 @@ def test_unknown_profile_does_not_count_as_a_rejection(suite: FitSuite) -> None:
     analysis = analyze_job(suite.cases[0].job_text, "empty")
     assert analysis.decision.signal == FitSignal.INSUFFICIENT
     assert "candidate_evidence" in analysis.decision.unknowns
+
+
+def test_core_gate_checks_references_gaps_and_unknowns(suite: FitSuite) -> None:
+    for result in run_baseline(suite):
+        if result.review_status != "reviewed":
+            continue
+        assert result.decision_checks, result.case_id
+        for name, passed in {**result.checks, **result.decision_checks}.items():
+            assert passed, (result.case_id, name)
+
+
+def test_duration_unknown_uses_the_posted_skill() -> None:
+    analysis = analyze_job(
+        "Responsibilities\n- Build React apps.\nQualifications\n"
+        "- Required: 10 years of production React engineering.",
+        "synthetic",
+    )
+    assert "production_react_years" in analysis.decision.unknowns
+    assert analysis.decision.top_gap is not None
+    assert not analysis.decision.top_gap.evidence_ids

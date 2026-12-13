@@ -10,6 +10,8 @@ Unknown salary, location, or work authorization does not cap an otherwise strong
 
 Available decisions: 13/13. Requirement checks: 143/143 passed.
 
+Decision checks: 104/104 passed. These compare structured references and labels. They do not grade prose.
+
 False-positive strong and false-negative poor lists are reported in JSON only for available decisions; empty lists with no decisions do not establish quality.
 
 Candidate scenario context and free-text reason quality require human review. Only structured attendance choices enter the analysis.
