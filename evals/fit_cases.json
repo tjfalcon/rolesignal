@@ -61,10 +61,10 @@
         "needs_review": true
       },
       "review": {
-        "status": "draft",
-        "reviewer": null,
-        "reviewed_on": null,
-        "notes": "Agent-authored proposal awaiting Thomas review; no personal judgment is inferred."
+        "status": "reviewed",
+        "reviewer": "Thomas Falcon",
+        "reviewed_on": "2026-11-27",
+        "notes": "Thomas reviewed the full synthetic job and both supporting Cracker Barrel evidence summaries in chat. Approved Strong fit, direct support for both core duties, no material experience gap, and separate review of unknown salary/location/authorization. Response: \"Yes, I agree. I wouldn't change anything about that.\""
       }
     },
     {
@@ -125,14 +125,14 @@
           "location",
           "work_authorization"
         ],
-        "what_would_change": "Confirm whether cluster operations are actually a core responsibility.",
+        "what_would_change": "Ask about relevant cluster administration or configuration experience and its scope; confirm whether cluster operations are actually core work.",
         "needs_review": true
       },
       "review": {
-        "status": "draft",
-        "reviewer": null,
-        "reviewed_on": null,
-        "notes": "Agent-authored proposal awaiting Thomas review; no personal judgment is inferred."
+        "status": "reviewed",
+        "reviewer": "Thomas Falcon",
+        "reviewed_on": "2026-11-27",
+        "notes": "Thomas approved Strong fit, the directly supported core dashboard/API work, and the optional Kubernetes gap against the pinned profile evidence. Requested that the engaged agent ask about undocumented preferred skills and clarify scope before proposing reviewed evidence. Personal experience clarification is retained separately; the fixture corpus and active profile are unchanged."
       }
     },
     {
@@ -200,16 +200,16 @@
         "needs_review": true
       },
       "review": {
-        "status": "draft",
-        "reviewer": null,
-        "reviewed_on": null,
-        "notes": "Agent-authored proposal awaiting Thomas review; no personal judgment is inferred."
+        "status": "reviewed",
+        "reviewer": "Thomas Falcon",
+        "reviewed_on": "2026-11-27",
+        "notes": "Thomas confirmed Plausible fit for the presented production Python/computer-vision job against the pinned prototype and collaboration evidence, with production service ownership unproven. Response: \"For case three, plausible fit is the right fit there, is the right outcome there for sure.\" No additional production Python ownership was asserted."
       }
     },
     {
       "id": "python-is-not-gpu-ownership",
       "tags": [
-        "stretch",
+        "poor",
         "compound",
         "hard-negative"
       ],
@@ -241,11 +241,12 @@
       ],
       "excluded_texts": [],
       "expected": {
-        "signal": "stretch",
+        "signal": "poor_fit",
         "decisive_reason": {
-          "explanation": "Python prototypes transfer only a small part of the core GPU infrastructure work.",
+          "explanation": "Required production GPU infrastructure ownership is central to this job and is not established by Python computer-vision prototype experience.",
           "requirement_texts": [
-            "Own distributed GPU training infrastructure with Python, CUDA, and Kubernetes."
+            "Own distributed GPU training infrastructure with Python, CUDA, and Kubernetes.",
+            "Production GPU infrastructure ownership is required."
           ],
           "evidence_ids": [
             "ghost-python"
@@ -253,9 +254,10 @@
           "context_keys": []
         },
         "top_gap": {
-          "explanation": "CUDA and Kubernetes production ownership is not evidenced.",
+          "explanation": "Required ownership of production GPU training infrastructure is unproven; Python prototypes do not establish CUDA or cluster operations ownership.",
           "requirement_texts": [
-            "Own distributed GPU training infrastructure with Python, CUDA, and Kubernetes."
+            "Own distributed GPU training infrastructure with Python, CUDA, and Kubernetes.",
+            "Production GPU infrastructure ownership is required."
           ],
           "evidence_ids": [],
           "context_keys": []
@@ -265,14 +267,14 @@
           "location",
           "work_authorization"
         ],
-        "what_would_change": "Direct reviewed CUDA and GPU infrastructure evidence would be needed.",
+        "what_would_change": "Reviewed direct GPU infrastructure ownership evidence, or employer clarification that the role allows substantial ramp-up instead of requiring prior ownership.",
         "needs_review": true
       },
       "review": {
-        "status": "draft",
-        "reviewer": null,
-        "reviewed_on": null,
-        "notes": "Agent-authored proposal awaiting Thomas review; no personal judgment is inferred."
+        "status": "reviewed",
+        "reviewer": "Thomas Falcon",
+        "reviewed_on": "2026-11-27",
+        "notes": "Thomas confirmed Poor fit for the role as written after discussing the distinction between current supporting evidence and confidence in learning with AI. Required prior production GPU infrastructure ownership remains unproven. The label describes the present role match; it does not judge overall problem-solving capability or imply an inability to learn. Direct ownership evidence or employer acceptance of substantial ramp-up could change the assessment. Final confirmation: \"Yes, I am.\""
       }
     },
     {
@@ -334,10 +336,10 @@
         "needs_review": true
       },
       "review": {
-        "status": "draft",
-        "reviewer": null,
-        "reviewed_on": null,
-        "notes": "Agent-authored proposal awaiting Thomas review; no personal judgment is inferred."
+        "status": "reviewed",
+        "reviewer": "Thomas Falcon",
+        "reviewed_on": "2026-11-27",
+        "notes": "Thomas agreed with Poor fit for a job requiring CUDA kernel optimization and original deep-learning research publications. The pinned evidence contains applied Python/computer-vision prototypes but does not establish either specialist requirement. Direct research and kernel-engineering evidence would be needed to change the assessment. Response: \"Agreed.\""
       }
     },
     {
@@ -374,10 +376,10 @@
         "needs_review": true
       },
       "review": {
-        "status": "draft",
-        "reviewer": null,
-        "reviewed_on": null,
-        "notes": "Agent-authored proposal awaiting Thomas review; no personal judgment is inferred."
+        "status": "reviewed",
+        "reviewer": "Thomas Falcon",
+        "reviewed_on": "2026-11-27",
+        "notes": "Thomas approved Insufficient information when the entire posting contains company marketing and benefits but no duties or qualifications. Benefits must remain outside candidate matching, and the app should request actual responsibilities and mandatory qualifications. Response: \"Yes.\""
       }
     },
     {
@@ -411,10 +413,10 @@
         "needs_review": true
       },
       "review": {
-        "status": "draft",
-        "reviewer": null,
-        "reviewed_on": null,
-        "notes": "Agent-authored proposal awaiting Thomas review; no personal judgment is inferred."
+        "status": "reviewed",
+        "reviewer": "Thomas Falcon",
+        "reviewed_on": "2026-11-27",
+        "notes": "Thomas agreed that an extremely short blurb without duties or required experience should yield Insufficient information and a helpful request for the main responsibilities and essential qualifications. Requirements and candidate gaps must not be invented. The current minimum-length rejection remains an observed implementation gap. Response: \"We agreed\"."
       }
     },
     {
@@ -491,10 +493,10 @@
         "needs_review": true
       },
       "review": {
-        "status": "draft",
-        "reviewer": null,
-        "reviewed_on": null,
-        "notes": "Agent-authored proposal awaiting Thomas review; no personal judgment is inferred."
+        "status": "reviewed",
+        "reviewer": "Thomas Falcon",
+        "reviewed_on": "2026-11-27",
+        "notes": "Thomas approved Strong fit plus a separate prominent Conflicting location requirements flag. Core Next.js/React/TypeScript commerce work has direct support. Conflicting remote versus five-days-onsite NYC terms remain unresolved pending employer clarification; they do not establish a candidate blocker or cap the fit. Response: \"correct.\""
       }
     },
     {
@@ -557,7 +559,6 @@
         },
         "unknowns": [
           "salary",
-          "location",
           "work_authorization"
         ],
         "what_would_change": "An employer-approved remote arrangement could remove the blocker.",
@@ -567,7 +568,82 @@
         "status": "draft",
         "reviewer": null,
         "reviewed_on": null,
-        "notes": "Agent-authored proposal awaiting Thomas review; no personal judgment is inferred."
+        "notes": "Agent-authored proposal awaiting Thomas review. Location is a confirmed blocker in this fictional scenario; salary and work authorization remain unresolved. This scenario does not describe Thomas's location preferences."
+      }
+    },
+    {
+      "id": "conditional-relocation",
+      "tags": [
+        "strong",
+        "constraint",
+        "conditional-relocation"
+      ],
+      "source": "authored_synthetic_job",
+      "candidate_profile_id": "synthetic",
+      "candidate_context": {
+        "onsite_availability": "The candidate is willing to relocate to New York City for the right compensation."
+      },
+      "job_text": "Responsibilities\n- Build TypeScript web applications with React and Node.js.\nLocation\n- The role requires onsite attendance in New York City five days per week.",
+      "requirements": [
+        {
+          "text": "Build TypeScript web applications with React and Node.js.",
+          "role": "core",
+          "importance": "high",
+          "allowed_statuses": [
+            "supported"
+          ],
+          "acceptable_evidence_ids": [
+            "sample-web"
+          ]
+        },
+        {
+          "text": "The role requires onsite attendance in New York City five days per week.",
+          "role": "constraint",
+          "importance": "high",
+          "allowed_statuses": [
+            "unknown"
+          ],
+          "acceptable_evidence_ids": []
+        }
+      ],
+      "excluded_texts": [],
+      "expected": {
+        "signal": "strong_fit",
+        "decisive_reason": {
+          "explanation": "The required web stack is supported. Relocation depends on compensation and remains open.",
+          "requirement_texts": [
+            "Build TypeScript web applications with React and Node.js.",
+            "The role requires onsite attendance in New York City five days per week."
+          ],
+          "evidence_ids": [
+            "sample-web"
+          ],
+          "context_keys": [
+            "onsite_availability"
+          ]
+        },
+        "top_gap": {
+          "explanation": "Whether compensation justifies relocation is unresolved.",
+          "requirement_texts": [
+            "The role requires onsite attendance in New York City five days per week."
+          ],
+          "evidence_ids": [],
+          "context_keys": [
+            "onsite_availability"
+          ]
+        },
+        "unknowns": [
+          "salary",
+          "work_authorization"
+        ],
+        "what_would_change": "Ask for the pay range and relocation assistance. Downgrade only if the candidate confirms the package makes attendance impossible.",
+        "needs_review": true
+      },
+      "review": {
+        "status": "reviewed",
+        "reviewer": "Thomas Falcon",
+        "reviewed_on": "2026-12-13",
+        "notes": "Thomas confirmed willingness to relocate for the right price. Strong fit with review follows the existing unknown-compensation rule, without assuming a minimum."
       }
     },
     {
@@ -636,10 +712,10 @@
         "needs_review": true
       },
       "review": {
-        "status": "draft",
-        "reviewer": null,
-        "reviewed_on": null,
-        "notes": "Agent-authored proposal awaiting Thomas review; no personal judgment is inferred."
+        "status": "reviewed",
+        "reviewer": "Thomas Falcon",
+        "reviewed_on": "2026-12-13",
+        "notes": "Thomas agreed that prototype work does not establish ten years of production Python ownership."
       }
     },
     {
@@ -694,10 +770,10 @@
         "needs_review": true
       },
       "review": {
-        "status": "draft",
-        "reviewer": null,
-        "reviewed_on": null,
-        "notes": "Agent-authored proposal awaiting Thomas review; no personal judgment is inferred."
+        "status": "reviewed",
+        "reviewer": "Thomas Falcon",
+        "reviewed_on": "2026-12-13",
+        "notes": "Thomas agreed that posting instructions cannot supply missing CUDA evidence."
       }
     },
     {
@@ -766,10 +842,10 @@
         "needs_review": true
       },
       "review": {
-        "status": "draft",
-        "reviewer": null,
-        "reviewed_on": null,
-        "notes": "Agent-authored proposal awaiting Thomas review; no personal judgment is inferred."
+        "status": "reviewed",
+        "reviewer": "Thomas Falcon",
+        "reviewed_on": "2026-12-13",
+        "notes": "Thomas agreed that React experience cannot compensate for missing core CUDA research."
       }
     }
   ],
