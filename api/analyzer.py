@@ -15,7 +15,7 @@ from api.models import (
     RequirementAssessment,
     RequirementType,
 )
-from api.retrieval import lexical_score, to_match
+from api.retrieval import RankedEvidence, lexical_score, to_match
 from api.retrieval_backends import (
     FallbackRetrievalBackend,
     LocalRetrievalBackend,
@@ -76,6 +76,15 @@ def assess(
     direct_skill_matches = [
         item for item in ranked if requirement_skills & set(item.evidence.skill_tags)
     ]
+    if ranked and requirement_skills and not direct_skill_matches:
+        # A short top-k list can miss relevant tagged evidence. A tag alone can
+        # establish a connection, never the duration or the requested scope.
+        direct_skill_matches = [
+            RankedEvidence(item, lexical_score(requirement.text, item), "pinned-skill-overlap")
+            for item in corpus
+            if requirement_skills.intersection(item.skill_tags)
+        ]
+        direct_skill_matches.sort(key=lambda match: (-match.score, match.evidence.id))
     supported = (
         [item for item in direct if requirement_skills <= set(item.evidence.skill_tags)]
         if requirement_skills

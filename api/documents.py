@@ -1,6 +1,7 @@
 """Transient document extraction for the loopback-only workspace."""
 
 import asyncio
+import subprocess
 import sys
 
 from fastapi import APIRouter, HTTPException, Request
@@ -26,6 +27,12 @@ async def read_document(request: Request, kind: str) -> list[dict[str, str]]:
         if kind != "pdf":
             return extract(bytes(data), kind)
         return await asyncio.to_thread(pdf_worker, bytes(data))
+    except subprocess.TimeoutExpired as error:
+        raise HTTPException(408, "PDF processing timed out. Try a shorter file.") from error
+    except subprocess.CalledProcessError as error:
+        raise HTTPException(
+            422, f"Could not read PDF (worker status {error.returncode}). Try text instead."
+        ) from error
     except Exception as error:
         raise HTTPException(
             422, "Cannot read this file. Try a shorter text-based file or paste the text."
@@ -33,8 +40,6 @@ async def read_document(request: Request, kind: str) -> list[dict[str, str]]:
 
 
 def pdf_worker(data: bytes) -> list[dict[str, str]]:
-    import subprocess
-
     from pydantic import TypeAdapter
 
     result = subprocess.run(
@@ -42,6 +47,6 @@ def pdf_worker(data: bytes) -> list[dict[str, str]]:
         input=data,
         capture_output=True,
         check=True,
-        timeout=10,
+        timeout=35,
     )
     return TypeAdapter(list[dict[str, str]]).validate_json(result.stdout)

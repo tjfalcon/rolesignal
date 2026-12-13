@@ -78,8 +78,11 @@ def test_real_pdf_worker(local: TestClient) -> None:
         pdf += b"%d 0 obj\n" % index + obj + b"\nendobj\n"
     pdf += table + b"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % len(pdf)
     assert extract(pdf, "pdf")[0]["text"] == "Build React applications"
-    response = local.post("/v1/local/extract/pdf", content=pdf)
-    assert response.json() == [{"locator": "Page 1, line 1", "text": "Build React applications"}]
+    for _ in range(3):
+        response = local.post("/v1/local/extract/pdf", content=pdf)
+        assert response.json() == [
+            {"locator": "Page 1, line 1", "text": "Build React applications"}
+        ]
 
 
 def test_short_job_contract(local: TestClient) -> None:
@@ -102,8 +105,11 @@ def test_worker_protocol(
     import api.document_text
 
     monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setitem(sys.modules, "pypdf", SimpleNamespace())
     monkeypatch.setitem(
-        sys.modules, "resource", SimpleNamespace(RLIMIT_AS=1, setrlimit=lambda *args: None)
+        sys.modules,
+        "resource",
+        SimpleNamespace(RLIMIT_CPU=2, RLIMIT_AS=1, setrlimit=lambda *args: None),
     )
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b"example")))
     monkeypatch.setattr(
@@ -115,3 +121,17 @@ def test_worker_protocol(
 
 def test_bad_pdf_is_retryable(local: TestClient) -> None:
     assert local.post("/v1/local/extract/pdf", content=b"invalid").status_code == 422
+
+
+def test_worker_timeout_does_not_expose_document(
+    local: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import subprocess
+
+    def timeout(data: bytes) -> None:
+        raise subprocess.TimeoutExpired("worker", 35, output=data)
+
+    monkeypatch.setattr("api.documents.pdf_worker", timeout)
+    response = local.post("/v1/local/extract/pdf", content=b"private content")
+    assert response.status_code == 408
+    assert "private content" not in response.text

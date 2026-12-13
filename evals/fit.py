@@ -319,6 +319,10 @@ def markdown_report(suite: FitSuite, results: list[CaseResult]) -> str:
         f"Requirement checks: {summary['requirement_checks_passed']}/"
         f"{summary['requirement_checks_total']} passed.",
         "",
+        f"Decision checks: {sum(sum(r.decision_checks.values()) for r in results)}/"
+        f"{sum(len(r.decision_checks) for r in results)} passed. "
+        "These compare structured references and labels. They do not grade prose.",
+        "",
         "False-positive strong and false-negative poor lists are reported in JSON only for "
         "available decisions; empty lists with no decisions do not establish quality.",
         "",
@@ -329,7 +333,9 @@ def markdown_report(suite: FitSuite, results: list[CaseResult]) -> str:
         "| --- | --- | --- | --- | ---: |",
     ]
     for result in results:
-        failed_count = sum(not v for v in result.checks.values())
+        failed_count = sum(
+            not v for v in (*result.checks.values(), *result.decision_checks.values())
+        )
         attention = "Needs review" if result.expected_needs_review else "None"
         lines.append(
             f"| {result.case_id} | {result.expected_signal} | {attention} | "
@@ -375,6 +381,9 @@ def markdown_report(suite: FitSuite, results: list[CaseResult]) -> str:
                     f"- {observed.status}: {observed.text} (evidence: {citations or 'none'})"
                 )
             lines.append("")
+        misses = [name for name, passed in result.decision_checks.items() if not passed]
+        if misses:
+            lines.extend(["Failed decision checks: " + ", ".join(misses), ""])
         failures = [name for name, passed in result.checks.items() if not passed]
         if failures:
             lines.extend(["Failed requirement checks:", ""])

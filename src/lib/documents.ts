@@ -13,7 +13,7 @@ export async function extractDocument(file: File, origin: string, local: boolean
   if (!local || !["pdf","docx"].includes(kind ?? ""))
     throw new Error("Choose TXT, or use the local workspace for PDF and DOCX.");
   const response = await fetch(origin + "/v1/local/extract/" + kind, {
-    method:"POST", body:file, redirect:"error", signal:AbortSignal.timeout(20000),
+    method:"POST", body:file, redirect:"error", signal:AbortSignal.timeout(40000),
   });
   if (!response.ok) throw new Error(response.status === 403 ? "Enable local drafts on the API." :
     "Could not read the file. Try an unlocked, text-based document or paste its text.");

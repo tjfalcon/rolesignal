@@ -163,3 +163,36 @@ def test_candidate_constraints_require_confirmation_not_resume_similarity() -> N
     assert constraints
     assert all(item.status == AssessmentStatus.UNKNOWN for item in constraints)
     assert all(not item.evidence_ids for item in constraints)
+
+
+def test_retrieval_miss_preserves_transferable_experience_without_inventing_years() -> None:
+    from api.retrieval_backends import LocalRetrievalBackend
+
+    class MissedDuration(LocalRetrievalBackend):
+        def search(self, query: str, profile_id: str, limit: int = 3) -> list[RankedEvidence]:
+            if "years" in query:
+                return [RankedEvidence(self.load_corpus(profile_id)[0], 0.01, "unrelated")]
+            return super().search(query, profile_id, limit)
+
+    analysis = analyze_job(
+        "Responsibilities\n- Build production Python services for computer vision workflows.\n"
+        "Qualifications\n- Required: At least 10 years of production Python service ownership.",
+        "demo-thomas",
+        backend=MissedDuration(),
+    )
+    assert analysis.decision.signal == "stretch"
+    assert analysis.assessments[1].status == AssessmentStatus.ADJACENT
+    assert analysis.assessments[1].evidence_ids == ["ghost-python"]
+    assert "production_python_years" in analysis.decision.unknowns
+
+
+def test_empty_search_never_falls_back_to_pinned_tags() -> None:
+    from api.retrieval_backends import LocalRetrievalBackend
+
+    class Unavailable(LocalRetrievalBackend):
+        def search(self, query: str, profile_id: str, limit: int = 3) -> list[RankedEvidence]:
+            return []
+
+    result = analyze_job("Required: Build React websites.", "demo-thomas", backend=Unavailable())
+    assert result.evidence
+    assert not result.assessments[0].evidence_ids
