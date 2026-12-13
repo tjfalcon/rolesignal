@@ -179,7 +179,7 @@ class AnalyzeRequest(BaseModel):
     career_direction: Literal["unspecified", "aligned", "outside"] = "unspecified"
     reviewed_facts: list[
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
-    ] = Field(default_factory=list, max_length=30)
+    ] = Field(default_factory=list, max_length=100)
     profile_version: str | None = Field(default=None, pattern="^[0-9a-f]{64}$")
     job_text: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30_000)

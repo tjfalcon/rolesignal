@@ -48,7 +48,7 @@ export function rememberRun<T extends { analysis: { analysis_id: string } }>(run
 
 export function acceptFact(draft: string[], fact: string) {
   const value = fact.trim();
-  if (!value || value.length > 500 || draft.length >= 30 ||
+  if (!value || value.length > 500 || draft.length >= 100 ||
       draft.some(item => item.toLowerCase() === value.toLowerCase())) return draft;
   return [...draft, value];
 }
