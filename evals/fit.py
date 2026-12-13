@@ -3,14 +3,24 @@
 import hashlib
 from collections import Counter
 from datetime import date
-from enum import StrEnum
 from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from api.analyzer import analyze_job, load_fixture_corpus
-from api.models import AnalyzeRequest, AssessmentStatus, FitAnalysis, Importance
+from api.models import (
+    AnalyzeRequest,
+    AssessmentStatus,
+    FitAnalysis,
+    Importance,
+)
+from api.models import (
+    FitDecision as FitDecision,
+)
+from api.models import (
+    FitSignal as FitSignal,
+)
 from api.retrieval_backends import LocalRetrievalBackend
 
 CASES_PATH = Path(__file__).with_name("fit_cases.json")
@@ -18,42 +28,6 @@ CASES_PATH = Path(__file__).with_name("fit_cases.json")
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
-
-class FitSignal(StrEnum):
-    STRONG = "strong_fit"
-    PLAUSIBLE = "plausible_fit"
-    STRETCH = "stretch"
-    POOR = "poor_fit"
-    INSUFFICIENT = "insufficient_information"
-
-
-class Finding(StrictModel):
-    explanation: str = Field(min_length=1)
-    requirement_texts: list[str]
-    evidence_ids: list[str]
-    context_keys: list[str] = Field(default_factory=list)
-
-
-class FitDecision(StrictModel):
-    """Proposed synthesis contract, not yet returned by the public API.
-
-    Exact requirement quotes and evidence IDs make reason selection inspectable.
-    Free-text explanation quality still needs human review.
-    """
-
-    signal: FitSignal
-    decisive_reason: Finding
-    top_gap: Finding | None
-    unknowns: list[str]
-    needs_review: bool
-    what_would_change: str = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def require_attention_for_unknowns(self) -> Self:
-        if self.needs_review != bool(self.unknowns):
-            raise ValueError("needs_review must reflect unresolved unknowns, independently of fit")
-        return self
 
 
 class RequirementExpectation(StrictModel):
@@ -78,6 +52,7 @@ class Review(StrictModel):
 
 
 class FitCase(StrictModel):
+    attendance: Literal["unknown", "conditional", "blocked"] = "unknown"
     id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     tags: list[str] = Field(min_length=1)
     source: Literal["authored_synthetic_job"]
@@ -280,15 +255,20 @@ def run_baseline(suite: FitSuite) -> list[CaseResult]:
     for case in suite.cases:
         try:
             payload = AnalyzeRequest(
-                job_text=case.job_text, candidate_profile_id=case.candidate_profile_id
+                job_text=case.job_text,
+                candidate_profile_id=case.candidate_profile_id,
+                attendance=case.attendance,
             )
         except ValidationError:
             results.append(evaluate_case(case, None, input_error="request_validation"))
             continue
         analysis = analyze_job(
-            payload.job_text, payload.candidate_profile_id, backend=LocalRetrievalBackend()
+            payload.job_text,
+            payload.candidate_profile_id,
+            backend=LocalRetrievalBackend(),
+            attendance=payload.attendance,
         )
-        results.append(evaluate_case(case, analysis))
+        results.append(evaluate_case(case, analysis, analysis.decision))
     return results
 
 
@@ -329,7 +309,7 @@ def markdown_report(suite: FitSuite, results: list[CaseResult]) -> str:
         "repository's sanitized fixtures. Draft expectations are proposals, "
         "not Thomas's judgments.",
         "",
-        "The current analyzer returns no overall fit decision. Unavailable decisions are not "
+        "Unavailable decisions are not "
         "correct predictions or classification errors. Evidence coverage is not used as a verdict.",
         "",
         "Unknown salary, location, or work authorization does not cap an otherwise strong match. "
@@ -343,7 +323,7 @@ def markdown_report(suite: FitSuite, results: list[CaseResult]) -> str:
         "available decisions; empty lists with no decisions do not establish quality.",
         "",
         "Candidate scenario context and free-text reason quality require human review. "
-        "The current analyzer does not consume scenario context.",
+        "Only structured attendance choices enter the analysis.",
         "",
         "| Case | Proposed signal | Proposed attention | Actual signal | Failed checks |",
         "| --- | --- | --- | --- | ---: |",

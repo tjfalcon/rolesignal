@@ -21,6 +21,7 @@ from api.retrieval_backends import (
     RetrievalBackend,
 )
 from api.semantic import ReviewResult, SemanticReviewer, validate_review_items
+from api.synthesis import synthesize
 from api.workspace import fingerprint
 
 DATA_DIR = Path(__file__).parent / "data"
@@ -119,6 +120,8 @@ def analyze_job(
     backend: RetrievalBackend | None = None,
     reviewer: SemanticReviewer | None = None,
     ai_requested: bool = False,
+    attendance: str = "unknown",
+    career_direction: str = "unspecified",
 ) -> FitAnalysis:
     started = time.perf_counter()
     active_backend = backend or LocalRetrievalBackend()
@@ -159,6 +162,7 @@ def analyze_job(
             )
     elif ai_requested:
         review_note = "AI is not configured. Showing the rules-based fallback."
+    decision = synthesize(requirements, assessments, sections, corpus, career_direction, attendance)
     requirement_by_id = {item.id: item for item in requirements}
     strengths = [
         requirement_by_id[item.requirement_id].text
@@ -184,6 +188,7 @@ def analyze_job(
     latency = round((time.perf_counter() - started) * 1000)
     return FitAnalysis(
         analysis_id=str(uuid.uuid4()),
+        decision=decision,
         profile_version=fingerprint(corpus),
         sections=sections,
         requirements=requirements,

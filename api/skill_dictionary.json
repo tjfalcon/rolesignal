@@ -61,7 +61,7 @@
   "kubernetes": [],
   "technical leadership": [],
   "stakeholder management": [],
-  "machine learning": [],
+  "machine learning": ["machine-learning"],
   "agile": [],
   "scrum": [],
   "sitecore": [],

@@ -1,8 +1,8 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 class RequirementCategory(StrEnum):
@@ -175,9 +175,11 @@ class AnalysisMetrics(BaseModel):
 
 
 class AnalyzeRequest(BaseModel):
-    reviewed_facts: list[Annotated[str, StringConstraints(
-        strip_whitespace=True, min_length=1, max_length=500
-    )]] = Field(default_factory=list, max_length=30)
+    attendance: Literal["unknown", "conditional", "blocked"] = "unknown"
+    career_direction: Literal["unspecified", "aligned", "outside"] = "unspecified"
+    reviewed_facts: list[
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    ] = Field(default_factory=list, max_length=30)
     profile_version: str | None = Field(default=None, pattern="^[0-9a-f]{64}$")
     job_text: str = Field(min_length=80, max_length=30_000)
     candidate_profile_id: str = Field(
@@ -206,7 +208,46 @@ class RefineResponse(BaseModel):
     metrics: AnalysisMetrics
 
 
+class FitSignal(StrEnum):
+    STRONG = "strong_fit"
+    PLAUSIBLE = "plausible_fit"
+    STRETCH = "stretch"
+    POOR = "poor_fit"
+    INSUFFICIENT = "insufficient_information"
+
+
+class Finding(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    explanation: str = Field(min_length=1)
+    requirement_texts: list[str]
+    evidence_ids: list[str]
+    context_keys: list[str] = Field(default_factory=list)
+
+
+class FitDecision(BaseModel):
+    """Source-backed whole-job assessment.
+
+    Exact requirement quotes and evidence IDs make reason selection inspectable.
+    Free-text explanation quality still needs human review.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    signal: FitSignal
+    decisive_reason: Finding
+    top_gap: Finding | None
+    unknowns: list[str]
+    needs_review: bool
+    what_would_change: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def require_attention_for_unknowns(self) -> Self:
+        if self.needs_review != bool(self.unknowns):
+            raise ValueError("needs_review must reflect unresolved unknowns, independently of fit")
+        return self
+
+
 class FitAnalysis(BaseModel):
+    decision: FitDecision
     profile_version: str
     analysis_id: str
     sections: list[JobSection]

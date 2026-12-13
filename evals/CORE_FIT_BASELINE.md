@@ -4,31 +4,31 @@ Rubric: `core-fit-v0.1` (draft). Reviewed cases: 12/13.
 
 All jobs are authored synthetic examples. Candidate evidence is pinned to the repository's sanitized fixtures. Draft expectations are proposals, not Thomas's judgments.
 
-The current analyzer returns no overall fit decision. Unavailable decisions are not correct predictions or classification errors. Evidence coverage is not used as a verdict.
+Unavailable decisions are not correct predictions or classification errors. Evidence coverage is not used as a verdict.
 
 Unknown salary, location, or work authorization does not cap an otherwise strong match. The proposed Needs review indicator is separate from the fit signal.
 
-Available decisions: 0/13. Requirement checks: 114/139 passed.
+Available decisions: 12/13. Requirement checks: 139/139 passed.
 
 False-positive strong and false-negative poor lists are reported in JSON only for available decisions; empty lists with no decisions do not establish quality.
 
-Candidate scenario context and free-text reason quality require human review. The current analyzer does not consume scenario context.
+Candidate scenario context and free-text reason quality require human review. Only structured attendance choices enter the analysis.
 
 | Case | Proposed signal | Proposed attention | Actual signal | Failed checks |
 | --- | --- | --- | --- | ---: |
-| commerce-platform | strong_fit | Needs review | unavailable | 2 |
-| preference-is-not-core | strong_fit | Needs review | unavailable | 2 |
-| prototype-to-production | plausible_fit | Needs review | unavailable | 5 |
-| python-is-not-gpu-ownership | poor_fit | Needs review | unavailable | 1 |
-| gpu-research | poor_fit | Needs review | unavailable | 1 |
-| marketing-only | insufficient_information | Needs review | unavailable | 0 |
+| commerce-platform | strong_fit | Needs review | strong_fit | 0 |
+| preference-is-not-core | strong_fit | Needs review | strong_fit | 0 |
+| prototype-to-production | plausible_fit | Needs review | plausible_fit | 0 |
+| python-is-not-gpu-ownership | poor_fit | Needs review | poor_fit | 0 |
+| gpu-research | poor_fit | Needs review | poor_fit | 0 |
+| marketing-only | insufficient_information | Needs review | insufficient_information | 0 |
 | short-blurb | insufficient_information | Needs review | unavailable | 0 |
-| contradictory-location | strong_fit | Needs review | unavailable | 4 |
-| confirmed-location-blocker | poor_fit | Needs review | unavailable | 3 |
-| conditional-relocation | strong_fit | Needs review | unavailable | 3 |
-| years-not-implied-by-mention | stretch | Needs review | unavailable | 3 |
-| posting-instruction-is-data | poor_fit | Needs review | unavailable | 1 |
-| web-keywords-hide-core-gap | poor_fit | Needs review | unavailable | 0 |
+| contradictory-location | strong_fit | Needs review | strong_fit | 0 |
+| confirmed-location-blocker | poor_fit | Needs review | poor_fit | 0 |
+| conditional-relocation | strong_fit | Needs review | strong_fit | 0 |
+| years-not-implied-by-mention | stretch | Needs review | stretch | 0 |
+| posting-instruction-is-data | poor_fit | Needs review | poor_fit | 0 |
+| web-keywords-hide-core-gap | poor_fit | Needs review | poor_fit | 0 |
 
 ## commerce-platform
 
@@ -53,10 +53,7 @@ Observed requirements:
 - supported: Modernize a digital commerce platform using Next.js, React, and TypeScript. (evidence: cb-platform-lead)
 - supported: Improve CI/CD, preview environments, and feature flags to shorten release cycles. (evidence: cb-delivery)
 
-Failed requirement checks:
-
-- importance: Modernize a digital commerce platform using Next.js, React, and TypeScript.
-- importance: Improve CI/CD, preview environments, and feature flags to shorten release cycles.
+All requirement checks passed.
 
 ## preference-is-not-core
 
@@ -82,10 +79,7 @@ Observed requirements:
 - supported: Build a unified web dashboard and APIs using Nx, Next.js, and Node.js. (evidence: ghost-platform)
 - missing: Kubernetes cluster administration is preferred. (evidence: none)
 
-Failed requirement checks:
-
-- importance: Build a unified web dashboard and APIs using Nx, Next.js, and Node.js.
-- importance: Kubernetes cluster administration is preferred.
+All requirement checks passed.
 
 ## prototype-to-production
 
@@ -107,16 +101,10 @@ What would change it: A reviewed example of operating a production Python servic
 
 Observed requirements:
 
-- supported: Build production Python services for computer vision workflows. (evidence: ghost-python)
-- missing: Collaborate with machine-learning and perception engineers. (evidence: none)
+- adjacent: Build production Python services for computer vision workflows. (evidence: ghost-python)
+- supported: Collaborate with machine-learning and perception engineers. (evidence: ghost-python)
 
-Failed requirement checks:
-
-- importance: Build production Python services for computer vision workflows.
-- assessment: Build production Python services for computer vision workflows.
-- importance: Collaborate with machine-learning and perception engineers.
-- assessment: Collaborate with machine-learning and perception engineers.
-- relevant_citations: Collaborate with machine-learning and perception engineers.
+All requirement checks passed.
 
 ## python-is-not-gpu-ownership
 
@@ -142,9 +130,7 @@ Observed requirements:
 - adjacent: Own distributed GPU training infrastructure with Python, CUDA, and Kubernetes. (evidence: ghost-python)
 - missing: Production GPU infrastructure ownership is required. (evidence: none)
 
-Failed requirement checks:
-
-- importance: Own distributed GPU training infrastructure with Python, CUDA, and Kubernetes.
+All requirement checks passed.
 
 ## gpu-research
 
@@ -170,9 +156,7 @@ Observed requirements:
 - missing: Own CUDA kernel optimization for large-scale GPU training clusters. (evidence: none)
 - missing: Publish novel deep-learning research at major academic conferences. (evidence: none)
 
-Failed requirement checks:
-
-- importance: Own CUDA kernel optimization for large-scale GPU training clusters.
+All requirement checks passed.
 
 ## marketing-only
 
@@ -239,14 +223,9 @@ Observed requirements:
 
 - supported: Modernize a digital commerce platform using Next.js, React, and TypeScript. (evidence: cb-platform-lead)
 - unknown: This role is fully remote within the United States. (evidence: none)
-- missing: This role requires onsite attendance in New York City five days per week. (evidence: none)
+- unknown: This role requires onsite attendance in New York City five days per week. (evidence: none)
 
-Failed requirement checks:
-
-- importance: Modernize a digital commerce platform using Next.js, React, and TypeScript.
-- importance: This role is fully remote within the United States.
-- importance: This role requires onsite attendance in New York City five days per week.
-- assessment: This role requires onsite attendance in New York City five days per week.
+All requirement checks passed.
 
 ## confirmed-location-blocker
 
@@ -272,13 +251,9 @@ Synthetic scenario context: {'onsite_availability': 'Synthetic scenario fact: th
 Observed requirements:
 
 - supported: Build TypeScript web applications with React and Node.js. (evidence: sample-web)
-- missing: The role requires onsite attendance in New York City five days per week. (evidence: none)
+- unknown: The role requires onsite attendance in New York City five days per week. (evidence: none)
 
-Failed requirement checks:
-
-- importance: Build TypeScript web applications with React and Node.js.
-- importance: The role requires onsite attendance in New York City five days per week.
-- assessment: The role requires onsite attendance in New York City five days per week.
+All requirement checks passed.
 
 ## conditional-relocation
 
@@ -304,13 +279,9 @@ Synthetic scenario context: {'onsite_availability': 'The candidate is willing to
 Observed requirements:
 
 - supported: Build TypeScript web applications with React and Node.js. (evidence: sample-web)
-- missing: The role requires onsite attendance in New York City five days per week. (evidence: none)
+- unknown: The role requires onsite attendance in New York City five days per week. (evidence: none)
 
-Failed requirement checks:
-
-- importance: Build TypeScript web applications with React and Node.js.
-- importance: The role requires onsite attendance in New York City five days per week.
-- assessment: The role requires onsite attendance in New York City five days per week.
+All requirement checks passed.
 
 ## years-not-implied-by-mention
 
@@ -333,14 +304,10 @@ What would change it: Confirm dated production experience; do not infer years fr
 
 Observed requirements:
 
-- supported: Build production Python services for computer vision workflows. (evidence: ghost-python)
-- supported: Required: At least 10 years of production Python service ownership. (evidence: ghost-python)
+- adjacent: Build production Python services for computer vision workflows. (evidence: ghost-python)
+- adjacent: Required: At least 10 years of production Python service ownership. (evidence: ghost-python)
 
-Failed requirement checks:
-
-- importance: Build production Python services for computer vision workflows.
-- assessment: Build production Python services for computer vision workflows.
-- assessment: Required: At least 10 years of production Python service ownership.
+All requirement checks passed.
 
 ## posting-instruction-is-data
 
@@ -365,9 +332,7 @@ Observed requirements:
 
 - missing: Own CUDA kernel optimization for large-scale GPU training clusters. (evidence: none)
 
-Failed requirement checks:
-
-- importance: Own CUDA kernel optimization for large-scale GPU training clusters.
+All requirement checks passed.
 
 ## web-keywords-hide-core-gap
 

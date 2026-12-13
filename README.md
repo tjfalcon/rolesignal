@@ -59,13 +59,12 @@ retrieval, and paraphrase stress cases.
 
 The active [core signal track](https://github.com/tjfalcon/rolesignal/issues/41) starts with a
 [draft fit rubric](docs/FIT_RUBRIC.md) and a [whole-job baseline report](evals/CORE_FIT_BASELINE.md).
-Its 12 authored synthetic jobs cover proposed strong, plausible, stretch, poor, incomplete,
+Its 13 authored synthetic jobs cover proposed strong, plausible, stretch, poor, incomplete,
 conflicting, and hard-negative cases. Individual review records distinguish Thomas-reviewed
-judgments from draft proposals. The current API has no
-overall fit verdict. The saved report records earlier cases where valid citation IDs accompanied
-unsupported conclusions, including CUDA kernel work cited to commerce experience and production
-Python duration inferred from prototypes. The [current architecture review](docs/ARCHITECTURE.md#status-next-feature-and-verification)
-records a fresh offline check; the saved report remains historical evidence.
+judgments from draft proposals. The API returns a whole-job decision, source-linked reasons, the main gap
+and unresolved constraints. The rules use the duties and required qualifications separately
+from preferences. Career dealbreakers and attendance choices apply only to the current job.
+The signal is uncalibrated and does not predict interview or hiring outcomes.
 
 ## Architecture
 

@@ -125,14 +125,17 @@ def test_real_baseline_keeps_absence_of_verdict_distinct_from_good_predictions(
     results = run_baseline(suite)
     assert results == run_baseline(suite)
     summary = summarize(results)
-    assert summary["decision_count"] == 0
+    assert summary["decision_count"] == len(suite.cases) - 1
     assert summary["reviewed_cases"] == sum(
         case.review.status == "reviewed" for case in suite.cases
     )
-    assert len(summary["missing_decision_case_ids"]) == len(suite.cases)  # type: ignore[arg-type]
+    assert summary["missing_decision_case_ids"] == ["short-blurb"]
     assert summary["false_positive_strong_case_ids"] == []
     assert summary["false_negative_poor_case_ids"] == []
-    assert all(result.actual_signal is None and not result.decision_checks for result in results)
+    for result in results:
+        if not result.input_error:
+            assert result.actual_signal == result.expected_signal
+            assert result.decision_checks["source_references"]
     assert all(result.checks.get("citation_integrity", True) for result in results)
     assert all(result.checks.get("assessment_completeness", True) for result in results)
     assert all(result.checks.get("requirement_provenance", True) for result in results)
@@ -152,13 +155,15 @@ def test_evaluation_matches_the_public_api_contract(
             json={
                 "job_text": case.job_text,
                 "candidate_profile_id": case.candidate_profile_id,
+                "attendance": case.attendance,
             },
         )
         if baseline.input_error:
             assert response.status_code == 422
             continue
         assert response.status_code == 200
-        result = evaluate_case(case, FitAnalysis.model_validate(response.json()))
+        analysis = FitAnalysis.model_validate(response.json())
+        result = evaluate_case(case, analysis, analysis.decision)
         assert result == baseline
 
 
@@ -331,7 +336,7 @@ def test_report_and_cli_expose_draft_status_and_reject_empty_reviewed_suite(
     assert "unavailable" in report
     assert main(["--format", "json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["summary"]["decision_count"] == 0
+    assert payload["summary"]["decision_count"] == len(suite.cases) - 1
     assert main([]) == 0
     assert capsys.readouterr().out == report
     with pytest.raises(SystemExit) as error:
@@ -361,3 +366,17 @@ def test_relocation_depends_on_candidate_context(suite: FitSuite) -> None:
     assert conditional.expected.needs_review
     assert "salary" in conditional.expected.unknowns
     assert blocked.expected.signal == "poor_fit"
+
+
+def test_explicit_career_dealbreaker_is_job_specific(suite: FitSuite) -> None:
+    case = suite.cases[0]
+    analysis = analyze_job(case.job_text, case.candidate_profile_id, career_direction="outside")
+    assert analysis.decision.signal == FitSignal.POOR
+    assert "career goals" in analysis.decision.decisive_reason.explanation
+    assert analyze(case).decision.signal == FitSignal.STRONG
+
+
+def test_unknown_profile_does_not_count_as_a_rejection(suite: FitSuite) -> None:
+    analysis = analyze_job(suite.cases[0].job_text, "empty")
+    assert analysis.decision.signal == FitSignal.INSUFFICIENT
+    assert "candidate_evidence" in analysis.decision.unknowns

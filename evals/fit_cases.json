@@ -501,6 +501,7 @@
     },
     {
       "id": "confirmed-location-blocker",
+      "attendance": "blocked",
       "tags": [
         "poor",
         "constraint",
@@ -573,6 +574,7 @@
     },
     {
       "id": "conditional-relocation",
+      "attendance": "conditional",
       "tags": [
         "strong",
         "constraint",
