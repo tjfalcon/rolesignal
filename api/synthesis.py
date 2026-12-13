@@ -111,7 +111,7 @@ def synthesize(
         reason = finding(
             "Related work does not establish a mandatory qualification.", related[:1] + gaps[:1]
         )
-    elif not supported and any(r.importance == "high" for r in gaps):
+    elif not supported and any(r.importance == "high" and r.category == "required" for r in gaps):
         signal = FitSignal.STRETCH
         reason = finding("Transferable experience leaves a substantial required gap.", related[:1])
     elif gaps:

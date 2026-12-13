@@ -333,16 +333,22 @@ def extract_requirements(job_text: str) -> tuple[list[JobSection], list[JobRequi
             ):
                 continue
             category = classify_category(text, section.section_type, requirement_type)
-            high = category == RequirementCategory.REQUIRED or bool(
-                re.search(r"\b[5-9]\d*[–—+\-\d]*\+?\s+years?\b", text.lower())
+            high = (
+                category == RequirementCategory.REQUIRED
+                or section.section_type == JobSectionType.RESPONSIBILITIES
+                or requirement_type in CONSTRAINT_TYPES
+                or bool(re.search(r"\b[5-9]\d*[–—+\-\d]*\+?\s+years?\b", text.lower()))
             )
+            importance = Importance.HIGH if high else Importance.MEDIUM
+            if category == RequirementCategory.PREFERRED:
+                importance = Importance.LOW
             seen.add(key)
             requirements.append(
                 JobRequirement(
                     id=f"req-{len(requirements) + 1:02d}",
                     text=text,
                     category=category,
-                    importance=Importance.HIGH if high else Importance.MEDIUM,
+                    importance=importance,
                     normalized_skills=skills,
                     requirement_type=requirement_type,
                     section_id=section.id,
