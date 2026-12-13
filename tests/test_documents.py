@@ -105,6 +105,7 @@ def test_worker_protocol(
     import api.document_text
 
     monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setitem(sys.modules, "pypdf", SimpleNamespace())
     monkeypatch.setitem(
         sys.modules,
         "resource",

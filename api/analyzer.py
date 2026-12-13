@@ -76,7 +76,7 @@ def assess(
     direct_skill_matches = [
         item for item in ranked if requirement_skills & set(item.evidence.skill_tags)
     ]
-    if requirement_skills and not direct_skill_matches:
+    if ranked and requirement_skills and not direct_skill_matches:
         # A short top-k list can miss relevant tagged evidence. A tag alone can
         # establish a connection, never the duration or the requested scope.
         direct_skill_matches = [
