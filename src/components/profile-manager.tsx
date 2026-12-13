@@ -234,7 +234,7 @@ export default function ProfileManager() {
       </div>
       <p className="profileIntro">
         Create a draft from the active evidence set, review every claim, then activate it atomically.
-        Use sanitized information only; private résumé uploads are not enabled yet.
+        Use sanitized information only. Private résumé imports belong in the local analysis workspace.
       </p>
 
       {!profile ? (

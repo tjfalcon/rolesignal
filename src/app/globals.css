@@ -325,3 +325,11 @@ textarea.chatInput { min-height: 110px; padding: 12px; font-family: inherit; fon
 .fitSignal summary { cursor: pointer; color: var(--blue); }
 .fitUnknowns summary { color: var(--ink); font-weight: 700; }
 .fitUnknowns summary::before { content: "● "; color: #cb8511; }
+
+.resumeReview { margin-bottom: 20px; }
+.resumeReview summary { cursor: pointer; font-weight: 650; color: var(--blue); }
+.resumeReview fieldset { margin: 10px 0; font-size: .9rem; line-height: 1.45; }
+.resumeReview select, .resumeReview input[type=file], .inputPanel input[type=file] { display: block; max-width: 100%; margin: 8px 0; color: var(--ink); background: var(--surface); }
+.proposalList { max-height: 55vh; overflow: auto; margin-bottom: 12px; }
+.proposalList article { padding: 12px 0; border-top: 1px solid var(--line); }
+.proposalList small { color: var(--muted); }

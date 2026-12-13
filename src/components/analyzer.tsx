@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { compareRuns } from "@/lib/job-chat";
 import { extractDocument } from "@/lib/documents";
+import ResumeReview from "@/components/resume-review";
 import JobChat from "@/components/job-chat";
 import ItemDiscussion, { ItemUpdate } from "@/components/item-discussion";
 import { acceptFact, rememberRun, readSession, saveSession, touchSessions } from "@/lib/session";
@@ -112,7 +113,7 @@ export default function Analyzer() {
   const [analysis, setAnalysis] = useState<FitAnalysis | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [useAI, setUseAI] = useState(true);
+  const [useAI, setUseAI] = useState(!localDrafts);
   const [model, setModel] = useState("gpt-6-luna");
   const [analyzedJob, setAnalyzedJob] = useState("");
   const [excluded, setExcluded] = useState<Record<string, string>>({});
@@ -303,6 +304,9 @@ export default function Analyzer() {
           <div><span>01</span><h2>Job description</h2></div>
           <button type="button" disabled={loading || reading} onClick={() => editPosting(sampleJob)}>Reset example</button>
         </div>
+        {restored && <ResumeReview local={localDrafts} origin={API_ORIGIN} disabled={loading || reading}
+          existing={analysis?.evidence.filter(e => !e.id.startsWith("draft-")).map(e => e.claim) ?? []} draft={draft}
+          apply={next=>{setDraft(next);setUseAI(false);}} />}
         {localDrafts && history.length > 0 && <label>Resume a previous analysis
           <select disabled={loading || reading} value="" onChange={e => { if (e.target.value) resume(history[Number(e.target.value)]); }}>
             <option value="" disabled>Saved runs on this device</option>
@@ -363,6 +367,9 @@ export default function Analyzer() {
             {loading ? (useAI ? "AI is reviewing…" : "Analyzing…") : (useAI ? "Analyze with AI" : "Analyze evidence")}<b aria-hidden="true">→</b>
           </button>
         </div>
+        {localDrafts && draft.length > 0 && (!analysis || analyzedJob !== jobText) &&
+          <button type="button" className="analyze" disabled={loading || reading || !jobText.trim()}
+            onClick={()=>void analyze(jobText,draft)}>Analyze with draft · {draft.length} facts</button>}
         {localDrafts && analysis && analyzedJob === jobText && <fieldset className="localDraft" disabled={loading}>
           <legend>Job notes and profile draft</legend>
           <label>Note for this job only
