@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { compareRuns } from "@/lib/job-chat";
 import { extractDocument } from "@/lib/documents";
+import TechnologyReview from "@/components/technology-review";
 import ResumeReview from "@/components/resume-review";
 import JobChat from "@/components/job-chat";
 import ItemDiscussion, { ItemUpdate } from "@/components/item-discussion";
@@ -304,6 +305,8 @@ export default function Analyzer() {
           <div><span>01</span><h2>Job description</h2></div>
           <button type="button" disabled={loading || reading} onClick={() => editPosting(sampleJob)}>Reset example</button>
         </div>
+        {restored && <TechnologyReview local={localDrafts} draft={draft} disabled={loading || reading}
+          apply={next=>{setDraft(next);setUseAI(false);}} />}
         {restored && <ResumeReview local={localDrafts} origin={API_ORIGIN} disabled={loading || reading}
           existing={analysis?.evidence.filter(e => !e.id.startsWith("draft-")).map(e => e.claim) ?? []} draft={draft}
           apply={next=>{setDraft(next);setUseAI(false);}} />}
@@ -380,7 +383,7 @@ export default function Analyzer() {
             onClick={() => { setDraft(acceptFact(draft, note)); setNote(""); }}>
             Confirm as reusable and add to draft
           </button>
-          <p>Local draft · {draft.length}/30 facts. Your active profile stays unchanged.</p>
+          <p>Local draft · {draft.length}/100 facts. Your active profile stays unchanged.</p>
           {draft.map(fact => <div key={fact}>{fact} <button type="button" className="discussButton"
             onClick={() => setDraft(draft.filter(item => item !== fact))}>Remove</button></div>)}
           {draft.length > 0 && <>

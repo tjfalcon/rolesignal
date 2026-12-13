@@ -62,6 +62,6 @@ export function reviewedVersion(rows: Proposal[], draft: string[]) {
       seen.add(normalize(row.text));
     }
   }
-  if (next.length > 30) throw new Error("Choose fewer claims. A local draft holds 30 facts.");
+  if (next.length > 100) throw new Error("Choose fewer claims. A local draft holds 100 facts.");
   return {items:selected.map(row => ({...row, skills:[...row.skills]})), facts:next};
 }

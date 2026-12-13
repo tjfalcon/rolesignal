@@ -53,7 +53,7 @@ test('resuming a job preserves its own notes and immutable draft snapshot', () =
   assert.equal(acceptFact(facts, 'CONFIRMED'), facts);
   assert.equal(acceptFact(facts, ' '), facts);
   assert.equal(acceptFact(facts, 'x'.repeat(501)), facts);
-  assert.equal(acceptFact(Array(30).fill('a'), 'b').length, 30);
+  assert.equal(acceptFact(Array(100).fill('a'), 'b').length, 100);
   assert.deepEqual(rememberRun(runs, first), [first, second]);
 });
 
@@ -154,5 +154,36 @@ test('resume imports preserve excerpt locations, require review, and isolate imm
   rows[5].selected=true;
   assert.throws(()=>reviewedVersion([rows[5]],[]),/duplicate/);
   assert.throws(()=>reviewedVersion([rows[2]],[]),/completed/);
-  assert.throws(()=>reviewedVersion([rows[3]],Array(30).fill('x')),/fewer/);
+  assert.throws(()=>reviewedVersion([rows[3]],Array(100).fill('x')),/fewer/);
+});
+
+import { parseTable, technologyFacts } from '../src/lib/technology.ts';
+
+test('technology review preserves qualifiers, empty levels, quoted fields and row provenance', () => {
+  const header = 'Category,Technology or skill,Years of experience,Level,Notes';
+  const csv = header + '\r\nWeb,React,3+,,"Built ""new"" flows,\nwith tests"\r\nCloud,Docker,<1,,';
+  const rows = parseTable(csv);
+  assert.equal(rows[0].notes,'Built "new" flows,\nwith tests');
+  assert.equal(rows[1].years,'<1');
+  assert.equal(rows[0].years,'3+');
+  assert.equal(rows[0].level,'');
+  assert.throws(()=>technologyFacts(rows,[]),/Check/);
+  rows[1].selected = true;
+  assert.throws(()=>technologyFacts(rows,[]),/project/);
+  rows[1].project='Atlas';
+  rows[1].notes='Built Docker images for the release pipeline';
+  const next=technologyFacts(rows,['Prior']);
+  assert.equal(next.length,2);
+  assert.match(next[1],/Row 3 · Atlas\nDocker · Years reported: <1/);
+  assert.doesNotMatch(next[1],/React|Level/);
+  rows[1].level='Basic';
+  assert.match(technologyFacts(rows,next)[1],/Level reported: Basic/);
+  assert.throws(()=>technologyFacts([rows[1],rows[1]],[]),/one row/);
+  assert.throws(()=>technologyFacts(rows,Array(100).fill('prior')),/fewer/);
+  rows[1].notes='long source '.repeat(60);
+  assert.throws(()=>technologyFacts(rows,[]),/Shorten/);
+  for (const raw of ['unrelated',header,header+'\nCloud,,2,,',header+'\nWeb,"React', 'x'.repeat(200001)])
+    assert.throws(()=>parseTable(raw));
+  const tab = [header.replaceAll(',','\t'), ...Array.from({length:45},(_,i)=>'Category\tSkill '+i+'\t3+\t\t')];
+  assert.equal(parseTable(tab.join('\n')).length,45);
 });

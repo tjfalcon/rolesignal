@@ -64,3 +64,27 @@ def test_resume_citation_keeps_source_separate(monkeypatch: pytest.MonkeyPatch) 
     assert source["claim"] == "Built React applications."
     assert "python" not in source["skill_tags"]
     assert "react" in source["skill_tags"]
+
+
+def test_technology_source_preserves_qualifier(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ROLESIGNAL_LOCAL_DRAFTS", "1")
+    monkeypatch.delenv("VERCEL", raising=False)
+    client = TestClient(app, base_url="http://localhost", client=("127.0.0.1", 1234))
+    fact = (
+        "Technology Experience · Row 8 · Atlas\nDocker · Years reported: <1 · "
+        "Built Docker images for release pipelines"
+    )
+    job = {"job_text": "Responsibilities\n- Required: Build Docker images for release pipelines."}
+    result = client.post("/v1/analyze", json={**job, "reviewed_facts": [fact]}).json()
+    source = result["evidence"][-1]
+    assert source["source_locator"] == "Technology Experience · Row 8 · Atlas"
+    assert "<1" in source["claim"]
+    assert source["id"] in result["decision"]["decisive_reason"]["evidence_ids"]
+    duration = client.post(
+        "/v1/analyze",
+        json={
+            "job_text": "Required: 1 year building Docker images for release pipelines.",
+            "reviewed_facts": [fact],
+        },
+    ).json()
+    assert duration["assessments"][0]["status"] != "supported"

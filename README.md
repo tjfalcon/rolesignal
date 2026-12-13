@@ -19,7 +19,7 @@ DOCX extraction requires updated Python dependencies and the loopback API. Origi
 are discarded after processing. Limits are 2 MB, 30 PDF pages and 30,000 extracted characters.
 Scanned files need OCR before import.
 
-The development UI retains up to ten prior runs and a shared draft of up to 30 facts in
+The development UI retains up to ten prior runs and a shared draft of up to 100 facts in
 browser storage with the existing eight-hour idle expiry. Select a run to recover its posting,
 evidence snapshot, notes and discussions. A changed evidence fingerprint requires a fresh
 analysis before discussion. The hosted demo has no local draft controls.
@@ -33,6 +33,15 @@ are context. Only reviewed contributions affect **Analyze with draft**. A bare s
 is excluded. Review the citations before choosing the local default. Up to ten reviewed
 snapshots are retained in browser session storage. This storage is not encrypted. Use
 a private device. Re-enabling AI sends selected evidence to the configured provider.
+
+### Technology Experience
+
+In the local workspace, paste columns A–E from the technology-experience tab, including
+the headers, or import its CSV/TSV export. Row numbers assume the header is row 1.
+Select individual skills and verify a specific project and source note. Blank level and
+year fields remain unknown. Reported years retain qualifiers and do not independently
+establish duration. Saving replaces previous draft entries by sheet row. Recheck row
+order if the source has been sorted. Rerun against the draft before activating it.
 
 ## What works now
 
