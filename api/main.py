@@ -27,6 +27,7 @@ from api.models import (
     FitAnalysis,
     HealthResponse,
     Importance,
+    JobQuestion,
     ManagedEvidence,
     RefineRequest,
     RefineResponse,
@@ -425,3 +426,27 @@ def activate_resume_version(
         return service.activate(version_id)
     except Exception as error:
         raise profile_error(error) from error
+
+
+@app.post("/v1/job-topic")
+def job_topic(question: JobQuestion) -> dict[str, object]:
+    """Only select references. The client renders claims from its pinned analysis."""
+    if not os.getenv("OPENAI_API_KEY"):
+        return {"route": None}
+    with ai_request_slot():
+        try:
+            provider = OpenAIProvider()
+            route, inputs, outputs, cost = provider.route_question(question)
+        except Exception as error:
+            logger.warning("Job topic fallback: %s", type(error).__name__)
+            return {"route": None}
+    index = route.requirement_index
+    if index is not None and not 0 <= index < len(question.requirements):
+        route.requirement_index = None
+    return {
+        "route": route,
+        "input_tokens": inputs,
+        "output_tokens": outputs,
+        "estimated_cost_usd": cost,
+        "model": provider.model,
+    }

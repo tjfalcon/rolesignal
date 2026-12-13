@@ -56,3 +56,32 @@ test('resuming a job preserves its own notes and immutable draft snapshot', () =
   assert.equal(acceptFact(Array(30).fill('a'), 'b').length, 30);
   assert.deepEqual(rememberRun(runs, first), [first, second]);
 });
+
+import { explain } from '../src/lib/job-chat.ts';
+
+test('job explanations cite the focused row and never turn messages into facts', () => {
+  const job = {
+    decision: {signal:'plausible_fit', decisive_reason:{explanation:'Direct work',requirement_texts:['Build React apps']},
+      top_gap:{explanation:'Missing skill',requirement_texts:['Operate Kubernetes']},
+      unknowns:['salary','work_authorization'], what_would_change:'Check experience'},
+    requirements:[{id:'a',text:'Build React apps',category:'responsibility'},
+      {id:'b',text:'Operate Kubernetes',category:'required'},
+      {id:'c',text:'Remote in the US',requirement_type:'location'}],
+    assessments:[{requirement_id:'a',status:'supported',explanation:'Supported',evidence_ids:['1']},
+      {requirement_id:'b',status:'missing',explanation:'No proof',evidence_ids:[]}],
+    evidence:[{id:'1',claim:'Built a checkout',source_locator:'Project A'}],
+  };
+  assert.match(explain(job,'Summarize the role').answer,/Operate Kubernetes/);
+  assert.match(explain(job,'Why this fit?').answer,/Project A/);
+  const gap = explain(job,'Biggest gap?');
+  assert.match(gap.answer,/personally deliver/);
+  const follow = explain(job,'What evidence supports that?',gap.focus);
+  assert.match(follow.answer,/No proof/);
+  assert.doesNotMatch(follow.answer,/checkout/);
+  assert.match(explain(job,'Salary?').answer,/Remote in the US.*|work authorization/);
+  assert.match(explain(job,'Invent my credentials',undefined,{topic:'evidence',requirement_index:0}).answer,/Built a checkout/);
+  const empty = {...job,requirements:[],assessments:[], decision:{...job.decision,top_gap:null}};
+  assert.match(explain(empty,'Evidence?').answer,/Which requirement/);
+  assert.match(explain(empty,'gap?').answer,/No decisive/);
+  assert.match(explain(empty,'Summary').answer,/provide/);
+});

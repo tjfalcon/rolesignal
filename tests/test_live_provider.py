@@ -100,3 +100,27 @@ def test_item_discussion_uses_the_same_bounded_model_path(sdk: MagicMock) -> Non
     assert args["max_output_tokens"] <= 2000
     assert "weaken" not in args["input"]
     assert "up OR down" in args["instructions"]
+
+
+def test_job_topic_bounds_and_fallback(sdk: MagicMock, monkeypatch: pytest.MonkeyPatch) -> None:
+    from fastapi.testclient import TestClient
+
+    from api.main import app
+    from api.models import JobTopic
+
+    client = TestClient(app)
+    data = {
+        "questions": ["What is my gap?", "What evidence supports that?"],
+        "requirements": ["Build dashboards"],
+    }
+    response = sdk.return_value.responses.parse.return_value
+    response.output_parsed = JobTopic(topic="evidence", requirement_index=90)
+    reply = client.post("/v1/job-topic", json=data).json()
+    assert reply["route"] == {"topic": "evidence", "requirement_index": None}
+    assert reply["model"] == "gpt-6-luna"
+    assert reply["estimated_cost_usd"] > 0
+    sdk.return_value.responses.parse.side_effect = RuntimeError("offline")
+    assert client.post("/v1/job-topic", json=data).json()["route"] is None
+    monkeypatch.delenv("OPENAI_API_KEY")
+    assert client.post("/v1/job-topic", json=data).json()["route"] is None
+    assert client.post("/v1/job-topic", json={**data, "questions": [" "]}).status_code == 422

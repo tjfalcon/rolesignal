@@ -266,3 +266,15 @@ class HealthResponse(BaseModel):
     mode: str
     database: str
     model_provider: str
+
+
+class JobQuestion(BaseModel):
+    questions: list[
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1500)]
+    ] = Field(min_length=1, max_length=5)
+    requirements: list[Annotated[str, StringConstraints(max_length=2000)]] = Field(max_length=30)
+
+
+class JobTopic(BaseModel):
+    topic: Literal["summary", "fit", "gap", "constraints", "evidence"]
+    requirement_index: int | None
