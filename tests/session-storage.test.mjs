@@ -122,3 +122,37 @@ test('job text import keeps line numbers and rejects binary and oversized input'
     await assert.rejects(extractDocument(file,'',true),/Enable/);
   } finally { globalThis.fetch = previous; }
 });
+
+import { proposeResume, reviewedVersion, resumeFact } from '../src/lib/resume.ts';
+
+test('resume imports preserve excerpt locations, require review, and isolate immutable drafts', () => {
+  const rows = proposeResume(['Software Engineer 2020–2022','Project Atlas','Used React for checkout',
+    'Built 3 services','Built 4 services','Used React for checkout','React','hello@example.com',
+    'Maintained reports'].map((text,i)=>({text,locator:'Line '+(i+1)})),'cv.txt',[],
+    text=>text.includes('React')?['react']:[]);
+  assert.deepEqual(rows.map(r=>r.kind),['Role','Project','Skill use','Claim','Claim','Skill use','Reference','Reference','Claim']);
+  assert.equal(rows[0].dates,'2020, 2022');
+  assert.equal(rows[2].dates,'');
+  assert.equal(rows[2].level,'');
+  assert.equal(rows[5].duplicate,true);
+  assert.equal(resumeFact(rows[6]),undefined);
+  assert.throws(()=>reviewedVersion(rows,[]),/Select/);
+  rows[3].selected = true;
+  assert.throws(()=>reviewedVersion(rows,[]),/conflicting/);
+  rows[3].confirmed = true;
+  rows[4].selected = true;
+  assert.throws(()=>reviewedVersion(rows,[]),/only one/);
+  rows[4].selected = false;
+  rows[2].selected = rows[0].selected = true;
+  const active = ['Prior claim'];
+  const snapshot=reviewedVersion(rows,active);
+  assert.equal(snapshot.facts.length,3);
+  assert.equal(snapshot.facts[1],'Résumé · cv.txt · Line 3 · Skill use\nUsed React for checkout');
+  assert.deepEqual(active,['Prior claim']);
+  rows[2].text='Changed';
+  assert.equal(snapshot.items[1].text,'Used React for checkout');
+  rows[5].selected=true;
+  assert.throws(()=>reviewedVersion([rows[5]],[]),/duplicate/);
+  assert.throws(()=>reviewedVersion([rows[2]],[]),/completed/);
+  assert.throws(()=>reviewedVersion([rows[3]],Array(30).fill('x')),/fewer/);
+});

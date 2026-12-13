@@ -51,3 +51,16 @@ def test_reviewed_correction_changes_only_the_draft(monkeypatch: pytest.MonkeyPa
     assert source["id"] in after["assessments"][0]["evidence_ids"]
     assert after["decision"]["signal"] != before["decision"]["signal"]
     assert client.post("/v1/analyze", json=job).json()["decision"] == before["decision"]
+
+
+def test_resume_citation_keeps_source_separate(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ROLESIGNAL_LOCAL_DRAFTS", "1")
+    monkeypatch.delenv("VERCEL", raising=False)
+    client = TestClient(app, base_url="http://localhost", client=("127.0.0.1", 1234))
+    fact = "Résumé · Python.pdf · Page 2, line 3 · Skill use\nBuilt React applications."
+    result = client.post("/v1/analyze", json={**BASE, "reviewed_facts": [fact]}).json()
+    source = result["evidence"][-1]
+    assert source["source_locator"] == fact.split("\n")[0]
+    assert source["claim"] == "Built React applications."
+    assert "python" not in source["skill_tags"]
+    assert "react" in source["skill_tags"]

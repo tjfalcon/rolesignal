@@ -48,7 +48,7 @@ def resolve_backend(
     for index, fact in enumerate(payload.reviewed_facts, 1):
         locator = f"Accepted fact {index}"
         claim = fact
-        if fact.startswith("Job conversation · ") and "\n" in fact:
+        if fact.startswith(("Job conversation · ", "Résumé · ")) and "\n" in fact:
             locator, claim = fact.split("\n", 1)
         if not claim.strip() or claim.casefold() in seen:
             continue

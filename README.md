@@ -24,6 +24,16 @@ browser storage with the existing eight-hour idle expiry. Select a run to recove
 evidence snapshot, notes and discussions. A changed evidence fingerprint requires a fresh
 analysis before discussion. The hosted demo has no local draft controls.
 
+### Review a résumé locally
+
+Install current requirements with `.venv/bin/python -m pip install -e '.[dev]'` and start
+`ROLESIGNAL_LOCAL_DRAFTS=1 npm run dev`. Open **Upload or paste a résumé**. Review each
+source excerpt, resolve numeric conflicts, then save selected rows. Roles and projects
+are context. Only reviewed contributions affect **Analyze with draft**. A bare skill list
+is excluded. Review the citations before choosing the local default. Up to ten reviewed
+snapshots are retained in browser session storage. This storage is not encrypted. Use
+a private device. Re-enabling AI sends selected evidence to the configured provider.
+
 ## What works now
 
 - Paste a job description and analyze a preloaded sanitized Thomas profile.
@@ -90,7 +100,7 @@ explicitly requested AI review instead reviews the full selected public evidence
 returns source-checked proposals. Item discussions revise the browser result without updating
 the cached server result or global profile. PostgreSQL persists candidate profiles, immutable
 résumé versions and evidence; the API caches at most 50 initial analyses per process. The browser
-also retains job/result/discussion data in expiring localStorage. There is no résumé-upload endpoint.
+also retains job/result/discussion data in expiring localStorage. The hosted demo rejects the local document endpoint.
 See [section-aware ingestion](docs/SECTION_INGESTION.md) for the classification and exclusion
 policy.
 
