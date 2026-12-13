@@ -41,3 +41,14 @@ export function touchSessions(storage = browserStorage(), now = Date.now()) {
     }
   } catch { /* Disabled storage must not interrupt an analysis. */ }
 }
+
+export function rememberRun<T extends { analysis: { analysis_id: string } }>(runs: T[], run: T) {
+  return [run, ...runs.filter(item => item.analysis.analysis_id !== run.analysis.analysis_id)].slice(0, 10);
+}
+
+export function acceptFact(draft: string[], fact: string) {
+  const value = fact.trim();
+  if (!value || value.length > 500 || draft.length >= 30 ||
+      draft.some(item => item.toLowerCase() === value.toLowerCase())) return draft;
+  return [...draft, value];
+}

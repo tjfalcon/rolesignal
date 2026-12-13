@@ -21,7 +21,9 @@ export interface ItemUpdate {
   metrics: { model: string; estimated_cost_usd: number | null };
 }
 
-export default function ItemDiscussion({ apiOrigin, jobText, requirement, model, sessionKey, onUpdate }: {
+export default function ItemDiscussion({ facts, profileVersion, apiOrigin, jobText, requirement, model, sessionKey, onUpdate }: {
+  facts: string[];
+  profileVersion?: string;
   apiOrigin: string;
   jobText: string;
   requirement: string;
@@ -93,7 +95,7 @@ export default function ItemDiscussion({ apiOrigin, jobText, requirement, model,
     try {
       const response = await fetch(`${apiOrigin}/v1/refine`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ job_text: jobText, candidate_profile_id: "demo-thomas",
+        body: JSON.stringify({ job_text: jobText, reviewed_facts: facts, profile_version: profileVersion, candidate_profile_id: "demo-thomas",
           requirement_text: requirement, messages: conversation.slice(-9), model }),
       });
       if (!response.ok) {

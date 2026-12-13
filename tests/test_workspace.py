@@ -1,0 +1,31 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from api.main import app
+
+JOB = "Responsibilities\n- Build TypeScript applications with React and Node.js for online stores."
+BASE = {"job_text": JOB}
+DRAFT = {**BASE, "reviewed_facts": ["Built React applications with TypeScript."]}
+
+
+def test_local_draft_is_versioned_private_and_disposable(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = TestClient(app, base_url="http://localhost", client=("127.0.0.1", 1234))
+    monkeypatch.delenv("ROLESIGNAL_LOCAL_DRAFTS", raising=False)
+    assert client.post("/v1/analyze", json=DRAFT).status_code == 403
+    monkeypatch.setenv("ROLESIGNAL_LOCAL_DRAFTS", "1")
+    monkeypatch.delenv("VERCEL", raising=False)
+    assert TestClient(app).post("/v1/analyze", json=DRAFT).status_code == 403
+    active = client.post("/v1/analyze", json=BASE).json()
+    draft = client.post("/v1/analyze", json=DRAFT).json()
+    assert draft["profile_version"] != active["profile_version"]
+    assert draft["evidence"][:-1] == active["evidence"]
+    assert draft["evidence"][-1]["visibility"] == "private"
+    assert client.get("/v1/analyses/" + draft["analysis_id"]).status_code == 404
+    again = client.post("/v1/analyze", json=BASE).json()
+    assert again["profile_version"] == active["profile_version"]
+    assert again["evidence"] == active["evidence"]
+    pinned = {**DRAFT, "profile_version": draft["profile_version"]}
+    assert client.post("/v1/analyze", json=pinned).status_code == 200
+    assert client.post("/v1/analyze", json={**pinned, "reviewed_facts": []}).status_code == 409
+    monkeypatch.setenv("VERCEL", "1")
+    assert client.post("/v1/analyze", json=DRAFT).status_code == 403

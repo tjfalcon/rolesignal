@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import ItemDiscussion, { ItemUpdate } from "@/components/item-discussion";
-import { readSession, saveSession, touchSessions } from "@/lib/session";
+import { acceptFact, rememberRun, readSession, saveSession, touchSessions } from "@/lib/session";
 
 type AssessmentStatus = "supported" | "adjacent" | "missing" | "unknown";
 
@@ -42,6 +42,7 @@ interface Assessment {
 }
 
 interface FitAnalysis {
+  profile_version?: string;
   analysis_id: string;
   sections: JobSection[];
   requirements: Requirement[];
@@ -76,6 +77,16 @@ This is a remote role in the United States.`;
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL
   ?? (process.env.NODE_ENV === "development" ? "http://localhost:8000" : "");
 
+type Run = {
+  analysis: FitAnalysis; analyzedJob: string; note: string; facts: string[];
+  excluded: Record<string, string>; reviewedItems: string[]; discussionCost: number;
+};
+
+const localDrafts = process.env.NODE_ENV === "development" &&
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(API_ORIGIN);
+
+const analysisKey = localDrafts ? "local-analysis" : "analysis";
+
 export default function Analyzer() {
   const [jobText, setJobText] = useState(sampleJob);
   const [analysis, setAnalysis] = useState<FitAnalysis | null>(null);
@@ -87,14 +98,22 @@ export default function Analyzer() {
   const [excluded, setExcluded] = useState<Record<string, string>>({});
   const [reviewedItems, setReviewedItems] = useState<string[]>([]);
   const [discussionCost, setDiscussionCost] = useState(0);
+  const [note, setNote] = useState("");
+  const [draft, setDraft] = useState<string[]>([]);
+  const [facts, setFacts] = useState<string[]>([]);
+  const [history, setHistory] = useState<Run[]>([]);
   const generation = useRef("");
   const [restored, setRestored] = useState(false);
 
   useEffect(() => {
-    const saved = readSession<{ jobText: string; useAI: boolean; model: string;
+    const saved = readSession<{ note?: string; draft?: string[]; facts?: string[]; history?: Run[]; jobText: string; useAI: boolean; model: string;
       analysis: FitAnalysis | null; analyzedJob: string; excluded: Record<string, string>;
-      reviewedItems: string[]; discussionCost: number }>("analysis");
+      reviewedItems: string[]; discussionCost: number }>(analysisKey);
     if (saved && typeof saved.jobText === "string") {
+      if (localDrafts) {
+        setNote(saved.note ?? ""); setDraft(saved.draft ?? []);
+        setFacts(saved.facts ?? []); setHistory(saved.history ?? []);
+      }
       setJobText(saved.jobText); setUseAI(saved.useAI !== false);
       setModel(saved.model === "gpt-6.1-terra" ? saved.model : "gpt-6-luna");
       setAnalysis(saved.analysis ?? null); setAnalyzedJob(saved.analyzedJob ?? "");
@@ -116,9 +135,9 @@ export default function Analyzer() {
   }, []);
 
   useEffect(() => {
-    if (restored) saveSession("analysis", { jobText, useAI, model, analysis, analyzedJob,
-      excluded, reviewedItems, discussionCost });
-  }, [restored, jobText, useAI, model, analysis, analyzedJob, excluded, reviewedItems, discussionCost]);
+    if (restored) saveSession(analysisKey, { jobText, useAI, model, analysis, analyzedJob,
+      excluded, reviewedItems, discussionCost, history, note, facts, draft });
+  }, [restored, jobText, useAI, model, analysis, analyzedJob, excluded, reviewedItems, discussionCost, history, note, facts, draft]);
 
   const evidence = useMemo(
     () => new Map(analysis?.evidence.map((item) => [item.id, item]) ?? []),
@@ -149,8 +168,27 @@ export default function Analyzer() {
     setReviewedItems(value => [...new Set([...value, id])]);
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function archive() {
+    if (localDrafts && analysis) {
+      const run = { analysis, analyzedJob, note, facts, excluded, reviewedItems, discussionCost };
+      setHistory(previous => rememberRun(previous, run));
+    }
+  }
+
+  function resume(run: Run) {
+    archive();
+    generation.current = run.analysis.analysis_id;
+    setAnalysis(run.analysis); setAnalyzedJob(run.analyzedJob); setJobText(run.analyzedJob);
+    setNote(run.note); setFacts(run.facts); setExcluded(run.excluded);
+    setReviewedItems(run.reviewedItems); setDiscussionCost(run.discussionCost); setError("");
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    void analyze(jobText, []);
+  }
+
+  async function analyze(text: string, snapshot: string[]) {
     setLoading(true);
     setError("");
 
@@ -158,13 +196,17 @@ export default function Analyzer() {
       const response = await fetch(`${API_ORIGIN}/v1/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ job_text: jobText, candidate_profile_id: "demo-thomas", use_ai: useAI, model }),
+        body: JSON.stringify({ job_text: text, reviewed_facts: snapshot, candidate_profile_id: "demo-thomas", use_ai: useAI, model }),
       });
+      if (response.status === 403 && snapshot.length) throw new Error("Enable ROLESIGNAL_LOCAL_DRAFTS=1 on the local API");
       if (!response.ok) throw new Error(`Analysis failed (${response.status})`);
       const result = await response.json() as FitAnalysis;
+      archive();
+      setFacts(snapshot);
+      if (text !== analyzedJob) setNote("");
       generation.current = result.analysis_id;
       setAnalysis(result);
-      setAnalyzedJob(jobText);
+      setAnalyzedJob(text);
       setExcluded({});
       setReviewedItems([]);
       setDiscussionCost(0);
@@ -180,11 +222,20 @@ export default function Analyzer() {
       <form className="inputPanel" onSubmit={submit}>
         <div className="panelHead">
           <div><span>01</span><h2>Job description</h2></div>
-          <button type="button" onClick={() => setJobText(sampleJob)}>Reset example</button>
+          <button type="button" disabled={loading} onClick={() => setJobText(sampleJob)}>Reset example</button>
         </div>
+        {localDrafts && history.length > 0 && <label>Resume a previous analysis
+          <select disabled={loading} value="" onChange={e => { if (e.target.value) resume(history[Number(e.target.value)]); }}>
+            <option value="" disabled>Saved runs on this device</option>
+            {history.map((run, index) => run.analysis.analysis_id !== analysis?.analysis_id &&
+              <option key={run.analysis.analysis_id} value={index}>
+                {run.analyzedJob.trim().slice(0, 54)} · {run.facts.length ? "Draft" : "Active"} · {run.analysis.analysis_id.slice(0, 6)}
+              </option>)}
+          </select>
+        </label>}
         <label htmlFor="job-text">Paste a role to compare with the sanitized Thomas profile</label>
         <textarea
-          id="job-text"
+          id="job-text" disabled={loading}
           minLength={80}
           maxLength={30000}
           value={jobText}
@@ -209,6 +260,24 @@ export default function Analyzer() {
             {loading ? (useAI ? "AI is reviewing…" : "Analyzing…") : (useAI ? "Analyze with AI" : "Analyze evidence")}<b aria-hidden="true">→</b>
           </button>
         </div>
+        {localDrafts && analysis && analyzedJob === jobText && <fieldset className="localDraft" disabled={loading}>
+          <legend>Job notes and profile draft</legend>
+          <label>Note for this job only
+            <textarea value={note} maxLength={500} onChange={e => setNote(e.target.value)}
+              placeholder="Keep a tentative fact here until you verify it." />
+          </label>
+          <button type="button" className="discussButton" disabled={acceptFact(draft, note) === draft}
+            onClick={() => { setDraft(acceptFact(draft, note)); setNote(""); }}>
+            Confirm as reusable and add to draft
+          </button>
+          <p>Local draft · {draft.length}/30 facts. Your active profile stays unchanged.</p>
+          {draft.map(fact => <div key={fact}>{fact} <button type="button" className="discussButton"
+            onClick={() => setDraft(draft.filter(item => item !== fact))}>Remove</button></div>)}
+          {draft.length > 0 && <>
+            <p>AI review and discussions send draft facts to OpenAI. Turn off AI review for a local rerun.</p>
+            <button type="button" className="analyze" onClick={() => void analyze(analyzedJob, draft)}>Rerun with draft</button>
+          </>}
+        </fieldset>}
         {error && <p className="error" role="alert">{error}. Start the Python API or configure the hosted API URL.</p>}
       </form>
 
@@ -219,6 +288,8 @@ export default function Analyzer() {
             ? "cost unavailable" : `~$${(analysis.metrics.estimated_cost_usd + discussionCost).toFixed(4)}`}</small>}
         </div>
 
+        {facts.length > 0 && <p>Discussions send this run’s draft facts to OpenAI.</p>}
+        {analysis?.profile_version && <p>{facts.length ? "Draft" : "Active"} profile at analysis · {analysis.profile_version.slice(0, 12)}</p>}
         {!analysis ? (
           <div className="empty">
             <strong>Run the preloaded example.</strong>
@@ -285,7 +356,7 @@ export default function Analyzer() {
                       ) : null;
                     })}
                     <ItemDiscussion key={`${analysis.analysis_id}:${requirement.id}`}
-                      apiOrigin={API_ORIGIN} jobText={analyzedJob} requirement={requirement.text}
+                      facts={facts} profileVersion={analysis.profile_version} apiOrigin={API_ORIGIN} jobText={analyzedJob} requirement={requirement.text}
                       sessionKey={`${analysis.analysis_id}:${requirement.id}`}
                       model={model} onUpdate={update => {
                         if (generation.current === analysis.analysis_id) applyItemUpdate(requirement.id, update);

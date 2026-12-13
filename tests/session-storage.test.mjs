@@ -40,3 +40,19 @@ test('forget, malformed records and unavailable storage fail closed', () => {
   assert.equal(readSession('profile-admin', blocked, 0), null);
   assert.doesNotThrow(() => saveSession('analysis', {}, blocked, 0));
 });
+
+import { rememberRun, acceptFact } from '../src/lib/session.ts';
+
+test('resuming a job preserves its own notes and immutable draft snapshot', () => {
+  const first = { analysis: { analysis_id: 'one' }, note: 'tentative', facts: [] };
+  const facts = acceptFact(first.facts, ' confirmed ');
+  const second = { analysis: { analysis_id: 'two' }, note: '', facts };
+  const runs = rememberRun([first], second);
+  assert.deepEqual(runs[1].facts, []);
+  assert.deepEqual(runs[0].facts, ['confirmed']);
+  assert.equal(acceptFact(facts, 'CONFIRMED'), facts);
+  assert.equal(acceptFact(facts, ' '), facts);
+  assert.equal(acceptFact(facts, 'x'.repeat(501)), facts);
+  assert.equal(acceptFact(Array(30).fill('a'), 'b').length, 30);
+  assert.deepEqual(rememberRun(runs, first), [first, second]);
+});

@@ -46,12 +46,12 @@ from api.profile_service import (
 )
 from api.providers import OpenAIProvider
 from api.retrieval_backends import (
-    FallbackRetrievalBackend,
     RetrievalBackend,
     create_retrieval_backend,
 )
 from api.semantic import ReviewedRequirement, SemanticReview, normalized, validate_review
 from api.skills import detect_skills
+from api.workspace import resolve_backend
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger("rolesignal")
@@ -136,13 +136,14 @@ def health() -> HealthResponse:
 
 @app.post("/api/v1/analyze", response_model=FitAnalysis, include_in_schema=False)
 @app.post("/v1/analyze", response_model=FitAnalysis)
-def analyze(payload: AnalyzeRequest) -> FitAnalysis:
+def analyze(payload: AnalyzeRequest, request: Request) -> FitAnalysis:
+    backend = resolve_backend(request, payload, RETRIEVAL_BACKEND)
     if payload.use_ai and os.getenv("OPENAI_API_KEY"):
         with ai_request_slot():
             analysis = analyze_job(
                 payload.job_text,
                 payload.candidate_profile_id,
-                backend=RETRIEVAL_BACKEND,
+                backend=backend,
                 reviewer=OpenAIProvider(payload.model),
                 ai_requested=True,
             )
@@ -150,9 +151,11 @@ def analyze(payload: AnalyzeRequest) -> FitAnalysis:
         analysis = analyze_job(
             payload.job_text,
             payload.candidate_profile_id,
-            backend=RETRIEVAL_BACKEND,
+            backend=backend,
             ai_requested=payload.use_ai,
         )
+    if payload.reviewed_facts:
+        return analysis
     ANALYSES[analysis.analysis_id] = analysis
     while len(ANALYSES) > MAX_ANALYSES:
         ANALYSES.popitem(last=False)
@@ -160,17 +163,15 @@ def analyze(payload: AnalyzeRequest) -> FitAnalysis:
 
 
 @app.post("/v1/refine", response_model=RefineResponse)
-def refine(payload: RefineRequest) -> RefineResponse:
+def refine(payload: RefineRequest, request: Request) -> RefineResponse:
     if not os.getenv("OPENAI_API_KEY"):
         raise HTTPException(503, "AI review is not configured.")
     if payload.messages[-1].role != "user":
         raise HTTPException(422, "A discussion must end with your question or clarification.")
     if normalized(payload.requirement_text) not in normalized(payload.job_text):
         raise HTTPException(422, "This item does not resolve to the job posting.")
-    backend = RETRIEVAL_BACKEND
-    if isinstance(backend, FallbackRetrievalBackend):
-        backend = backend.prepare(payload.candidate_profile_id)
-    evidence = backend.load_corpus(payload.candidate_profile_id)
+    backend = resolve_backend(request, payload, RETRIEVAL_BACKEND)
+    evidence = backend.load_corpus(payload.candidate_profile_id).copy()
     discussion_id = hashlib.sha256(payload.requirement_text.encode()).hexdigest()[:12]
     evidence += [
         CandidateEvidence(

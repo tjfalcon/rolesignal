@@ -1,8 +1,8 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 class RequirementCategory(StrEnum):
@@ -175,6 +175,10 @@ class AnalysisMetrics(BaseModel):
 
 
 class AnalyzeRequest(BaseModel):
+    reviewed_facts: list[Annotated[str, StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=500
+    )]] = Field(default_factory=list, max_length=30)
+    profile_version: str | None = Field(default=None, pattern="^[0-9a-f]{64}$")
     job_text: str = Field(min_length=80, max_length=30_000)
     candidate_profile_id: str = Field(
         default="demo-thomas", pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=80
@@ -203,6 +207,7 @@ class RefineResponse(BaseModel):
 
 
 class FitAnalysis(BaseModel):
+    profile_version: str
     analysis_id: str
     sections: list[JobSection]
     requirements: list[JobRequirement]
