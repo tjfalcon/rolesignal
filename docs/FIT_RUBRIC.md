@@ -31,7 +31,7 @@ Evaluate these dimensions separately before synthesizing a signal:
 | --- | --- |
 | Strong fit | Direct evidence covers the central work and consequential qualifications; no established decisive gap or confirmed blocker. |
 | Plausible fit | Credible direct or transferable core experience, with a bounded gap or uncertainty about the core work that merits discussion. |
-| Stretch | Meaningful transferable evidence exists, but a central responsibility or substantial mandatory qualification remains unproved. |
+| Stretch | Meaningful transferable evidence for the core work provides a credible foundation, with substantial learning still needed. |
 | Poor fit | The central work has little relevant support, or a confirmed material constraint blocks the role. Matching secondary skills cannot override that reason. |
 | Insufficient information | Too little reliable job or candidate information to judge the central work; ask for the missing information. |
 
@@ -44,7 +44,8 @@ explicit question, rather than a guessed requirement or a guessed candidate inco
 an otherwise Strong fit at Plausible fit. Keep the fit signal and attention state separate.
 Unresolved terms, including contradictory attendance statements, require manual review; they are
 not a confirmed candidate incompatibility. Confirmed material blockers still affect the signal.
-Individual case judgments and the rest of the rubric remain draft.
+When relocation depends on compensation, preserve the supported work signal and flag
+the pay range and relocation terms for review. Never assume a minimum or a refusal to move.
 
 For the result UI in #37, show an amber attention icon with the text **Needs review** beside the
 fit label when unknowns remain. The text and icon must communicate the state without relying on
@@ -54,9 +55,41 @@ means the work matches while those conditions await confirmation. Clearing the l
 item clears the indicator; confirming a blocker can also change the fit result.
 
 The mixed web/CUDA example is proposed Poor fit because the role's central work is kernel research;
-commerce experience supports only a secondary qualification. The Python/GPU example is proposed
-Stretch because Python is part of the stated central work, with the infrastructure portion missing.
+commerce experience supports only a secondary qualification. Thomas approved the Python/GPU
+example as Poor fit for the role as written because prior production GPU infrastructure ownership
+is an explicit, central requirement that remains unproven.
 These boundaries are deliberate review targets, not calibrated rules.
+
+### Current evidence, learnability, and AI-assisted work
+
+Confirmed in the case 4 review, 2026-11-27: a fit label describes how the reviewed
+evidence supports this particular job's present requirements. Poor fit is a broad category with
+different decisive reasons; an engineering specialty gap and an unrelated profession need distinct
+explanations. It does not rank the candidate's overall engineering capability or capacity to learn.
+
+General problem solving and AI-assisted working methods can inform a discussion of transferable
+experience and ramp-up. Confidence in learning a task with AI does not establish prior production
+ownership when the posting expressly requires it. Keep the existing experience, the proposed
+learning plan, and the employer's expectations explicit. Do not assume an employer prohibits AI
+when its policy is unknown. Clarification that substantial ramp-up is acceptable could change the
+evaluation; a new candidate claim still requires reviewed evidence.
+
+## Clarification when the agent is engaged
+
+Confirmed by Thomas, 2026-11-27: missing or adjacent evidence, including preferred skills,
+should become a focused conversation when he starts a job chat or requests agent review.
+The entry control is not yet decided; the behavior belongs in the first grounded agent (#31)
+and reviewed correction loop (#38).
+
+Ask whether relevant experience exists outside the selected profile, then clarify what the
+candidate personally did, the project, depth, frequency, and limitations. A one-off configuration
+task can be relevant partial experience without proving sustained administration. Preserve that
+scope; do not infer proficiency or years from a technology mention. Skill names come from the
+posting and evidence, rather than a fixed technology-specific dialogue.
+
+Keep new statements as job-local clarification until the candidate reviews a reusable evidence
+proposal for a profile draft. Rerun the same job after an accepted correction; activation remains
+separate. The result can remain Strong fit while the conversation resolves an optional gap.
 
 ## Proposed output contract
 
@@ -85,8 +118,31 @@ question require human review. The evaluator does not use keyword similarity as 
 
 ## Cases and provenance
 
-[`fit_cases.json`](../evals/fit_cases.json) contains 12 agent-authored synthetic jobs, all explicitly
-marked `draft`. No live employer posting, private résumé, tracker record, email, or proprietary
+[`fit_cases.json`](../evals/fit_cases.json) contains 13 agent-authored synthetic jobs with individual
+review records. As of 2026-12-13, **12 cases** have review records: `commerce-platform` is approved
+as Strong fit, with direct evidence for both core duties, no material experience gap, and a
+separate Needs review flag for unresolved constraints. `preference-is-not-core` is approved as
+Strong fit: the undocumented cluster administration preference is an optional gap, and the
+engaged agent should ask about relevant experience and clarify its scope. `prototype-to-production`
+is approved as Plausible fit: computer-vision prototypes and collaboration transfer to the work,
+while production Python service ownership remains unproven. `python-is-not-gpu-ownership` is
+approved as Poor fit for the role as written: general problem solving and confidence in learning
+with AI do not establish the expressly required production GPU ownership. `gpu-research` is
+approved as Poor fit: the profile does not establish CUDA kernel engineering or original
+deep-learning research publications. `marketing-only` is approved as Insufficient information:
+company marketing and benefits provide no basis for comparing core work, so request duties and
+mandatory qualifications. `short-blurb` is approved as Insufficient information with a helpful
+request for responsibilities and essential qualifications; the current short-input rejection
+remains an implementation gap. `contradictory-location` is approved as Strong fit plus Needs
+review: display a prominent location-conflict flag and seek employer clarification, while
+preserving the supported core-work signal.
+The production Python duration case is Stretch. Both CUDA cases with distracting instructions
+or secondary web qualifications are Poor fit. For conditional relocation, the reviewed
+preference and unknown-pay rule imply Strong fit with Needs review. The additional fictional
+hard refusal remains a draft control outside the reviewed set.
+These reviews use the pinned corpus; newly discussed personal facts do not silently
+change the fixtures or active profile.
+No live employer posting, private résumé, tracker record, email, or proprietary
 source text was imported. Candidate evidence comes only from the existing sanitized `demo-thomas`
 and fictional `synthetic` fixtures. SHA-256 snapshots pin their validated contents; an evidence
 change requires deliberate label review and snapshot update.
@@ -151,4 +207,4 @@ No calibrated percentage or numerical acceptance threshold is claimed by this dr
 Next in the ordered track is local job context and profile drafts (#42), followed by fit synthesis
 and result UI (#37). The measured extraction/assessment defects belong in that later reliability
 work. Conversation, correction, uploads, pipeline workflows, and hosted authentication remain in
-their respective later issues. This foundation does not close #36 until the human review is done.
+their respective later issues.

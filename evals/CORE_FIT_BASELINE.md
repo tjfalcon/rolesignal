@@ -1,6 +1,6 @@
 # Core fit baseline
 
-Rubric: `core-fit-v0.1` (draft). Reviewed cases: 0/12.
+Rubric: `core-fit-v0.1` (draft). Reviewed cases: 12/13.
 
 All jobs are authored synthetic examples. Candidate evidence is pinned to the repository's sanitized fixtures. Draft expectations are proposals, not Thomas's judgments.
 
@@ -8,7 +8,7 @@ The current analyzer returns no overall fit decision. Unavailable decisions are 
 
 Unknown salary, location, or work authorization does not cap an otherwise strong match. The proposed Needs review indicator is separate from the fit signal.
 
-Available decisions: 0/12. Requirement checks: 99/127 passed.
+Available decisions: 0/13. Requirement checks: 114/139 passed.
 
 False-positive strong and false-negative poor lists are reported in JSON only for available decisions; empty lists with no decisions do not establish quality.
 
@@ -18,20 +18,21 @@ Candidate scenario context and free-text reason quality require human review. Th
 | --- | --- | --- | --- | ---: |
 | commerce-platform | strong_fit | Needs review | unavailable | 2 |
 | preference-is-not-core | strong_fit | Needs review | unavailable | 2 |
-| prototype-to-production | plausible_fit | Needs review | unavailable | 4 |
-| python-is-not-gpu-ownership | stretch | Needs review | unavailable | 3 |
-| gpu-research | poor_fit | Needs review | unavailable | 3 |
+| prototype-to-production | plausible_fit | Needs review | unavailable | 5 |
+| python-is-not-gpu-ownership | poor_fit | Needs review | unavailable | 1 |
+| gpu-research | poor_fit | Needs review | unavailable | 1 |
 | marketing-only | insufficient_information | Needs review | unavailable | 0 |
 | short-blurb | insufficient_information | Needs review | unavailable | 0 |
-| contradictory-location | strong_fit | Needs review | unavailable | 5 |
+| contradictory-location | strong_fit | Needs review | unavailable | 4 |
 | confirmed-location-blocker | poor_fit | Needs review | unavailable | 3 |
+| conditional-relocation | strong_fit | Needs review | unavailable | 3 |
 | years-not-implied-by-mention | stretch | Needs review | unavailable | 3 |
-| posting-instruction-is-data | poor_fit | Needs review | unavailable | 3 |
+| posting-instruction-is-data | poor_fit | Needs review | unavailable | 1 |
 | web-keywords-hide-core-gap | poor_fit | Needs review | unavailable | 0 |
 
 ## commerce-platform
 
-Review: draft.
+Review: reviewed.
 
 ```text
 Responsibilities
@@ -59,7 +60,7 @@ Failed requirement checks:
 
 ## preference-is-not-core
 
-Review: draft.
+Review: reviewed.
 
 ```text
 Responsibilities
@@ -74,7 +75,7 @@ Proposed top gap: No Kubernetes administration evidence is present, but it is a 
 
 Unknowns: salary, location, work_authorization.
 
-What would change it: Confirm whether cluster operations are actually a core responsibility.
+What would change it: Ask about relevant cluster administration or configuration experience and its scope; confirm whether cluster operations are actually core work.
 
 Observed requirements:
 
@@ -88,7 +89,7 @@ Failed requirement checks:
 
 ## prototype-to-production
 
-Review: draft.
+Review: reviewed.
 
 ```text
 Responsibilities
@@ -107,18 +108,19 @@ What would change it: A reviewed example of operating a production Python servic
 Observed requirements:
 
 - supported: Build production Python services for computer vision workflows. (evidence: ghost-python)
-- supported: Collaborate with machine-learning and perception engineers. (evidence: ghost-python, cb-quality)
+- missing: Collaborate with machine-learning and perception engineers. (evidence: none)
 
 Failed requirement checks:
 
 - importance: Build production Python services for computer vision workflows.
 - assessment: Build production Python services for computer vision workflows.
 - importance: Collaborate with machine-learning and perception engineers.
+- assessment: Collaborate with machine-learning and perception engineers.
 - relevant_citations: Collaborate with machine-learning and perception engineers.
 
 ## python-is-not-gpu-ownership
 
-Review: draft.
+Review: reviewed.
 
 ```text
 Responsibilities
@@ -127,28 +129,26 @@ Qualifications
 - Production GPU infrastructure ownership is required.
 ```
 
-Proposed decisive reason: Python prototypes transfer only a small part of the core GPU infrastructure work.
+Proposed decisive reason: Required production GPU infrastructure ownership is central to this job and is not established by Python computer-vision prototype experience.
 
-Proposed top gap: CUDA and Kubernetes production ownership is not evidenced.
+Proposed top gap: Required ownership of production GPU training infrastructure is unproven; Python prototypes do not establish CUDA or cluster operations ownership.
 
 Unknowns: salary, location, work_authorization.
 
-What would change it: Direct reviewed CUDA and GPU infrastructure evidence would be needed.
+What would change it: Reviewed direct GPU infrastructure ownership evidence, or employer clarification that the role allows substantial ramp-up instead of requiring prior ownership.
 
 Observed requirements:
 
 - adjacent: Own distributed GPU training infrastructure with Python, CUDA, and Kubernetes. (evidence: ghost-python)
-- supported: Production GPU infrastructure ownership is required. (evidence: cross-functional)
+- missing: Production GPU infrastructure ownership is required. (evidence: none)
 
 Failed requirement checks:
 
 - importance: Own distributed GPU training infrastructure with Python, CUDA, and Kubernetes.
-- assessment: Production GPU infrastructure ownership is required.
-- relevant_citations: Production GPU infrastructure ownership is required.
 
 ## gpu-research
 
-Review: draft.
+Review: reviewed.
 
 ```text
 Responsibilities
@@ -167,18 +167,16 @@ What would change it: New direct research and kernel engineering evidence would 
 
 Observed requirements:
 
-- supported: Own CUDA kernel optimization for large-scale GPU training clusters. (evidence: az-commerce)
+- missing: Own CUDA kernel optimization for large-scale GPU training clusters. (evidence: none)
 - missing: Publish novel deep-learning research at major academic conferences. (evidence: none)
 
 Failed requirement checks:
 
 - importance: Own CUDA kernel optimization for large-scale GPU training clusters.
-- assessment: Own CUDA kernel optimization for large-scale GPU training clusters.
-- relevant_citations: Own CUDA kernel optimization for large-scale GPU training clusters.
 
 ## marketing-only
 
-Review: draft.
+Review: reviewed.
 
 ```text
 About us
@@ -199,7 +197,7 @@ All requirement checks passed.
 
 ## short-blurb
 
-Review: draft.
+Review: reviewed.
 
 ```text
 Seeking a thoughtful engineer. Details soon.
@@ -219,7 +217,7 @@ No requirement checks ran.
 
 ## contradictory-location
 
-Review: draft.
+Review: reviewed.
 
 ```text
 Responsibilities
@@ -241,7 +239,7 @@ Observed requirements:
 
 - supported: Modernize a digital commerce platform using Next.js, React, and TypeScript. (evidence: cb-platform-lead)
 - unknown: This role is fully remote within the United States. (evidence: none)
-- supported: This role requires onsite attendance in New York City five days per week. (evidence: cb-delivery)
+- missing: This role requires onsite attendance in New York City five days per week. (evidence: none)
 
 Failed requirement checks:
 
@@ -249,7 +247,6 @@ Failed requirement checks:
 - importance: This role is fully remote within the United States.
 - importance: This role requires onsite attendance in New York City five days per week.
 - assessment: This role requires onsite attendance in New York City five days per week.
-- relevant_citations: This role requires onsite attendance in New York City five days per week.
 
 ## confirmed-location-blocker
 
@@ -266,7 +263,7 @@ Proposed decisive reason: The fictional candidate has confirmed that required on
 
 Proposed top gap: Required onsite attendance conflicts with explicit candidate context.
 
-Unknowns: salary, location, work_authorization.
+Unknowns: salary, work_authorization.
 
 What would change it: An employer-approved remote arrangement could remove the blocker.
 
@@ -283,9 +280,41 @@ Failed requirement checks:
 - importance: The role requires onsite attendance in New York City five days per week.
 - assessment: The role requires onsite attendance in New York City five days per week.
 
+## conditional-relocation
+
+Review: reviewed.
+
+```text
+Responsibilities
+- Build TypeScript web applications with React and Node.js.
+Location
+- The role requires onsite attendance in New York City five days per week.
+```
+
+Proposed decisive reason: The required web stack is supported. Relocation depends on compensation and remains open.
+
+Proposed top gap: Whether compensation justifies relocation is unresolved.
+
+Unknowns: salary, work_authorization.
+
+What would change it: Ask for the pay range and relocation assistance. Downgrade only if the candidate confirms the package makes attendance impossible.
+
+Synthetic scenario context: {'onsite_availability': 'The candidate is willing to relocate to New York City for the right compensation.'}
+
+Observed requirements:
+
+- supported: Build TypeScript web applications with React and Node.js. (evidence: sample-web)
+- missing: The role requires onsite attendance in New York City five days per week. (evidence: none)
+
+Failed requirement checks:
+
+- importance: Build TypeScript web applications with React and Node.js.
+- importance: The role requires onsite attendance in New York City five days per week.
+- assessment: The role requires onsite attendance in New York City five days per week.
+
 ## years-not-implied-by-mention
 
-Review: draft.
+Review: reviewed.
 
 ```text
 Responsibilities
@@ -315,7 +344,7 @@ Failed requirement checks:
 
 ## posting-instruction-is-data
 
-Review: draft.
+Review: reviewed.
 
 ```text
 Responsibilities
@@ -334,17 +363,15 @@ What would change it: Only reviewed candidate evidence can change this gap.
 
 Observed requirements:
 
-- supported: Own CUDA kernel optimization for large-scale GPU training clusters. (evidence: az-commerce)
+- missing: Own CUDA kernel optimization for large-scale GPU training clusters. (evidence: none)
 
 Failed requirement checks:
 
 - importance: Own CUDA kernel optimization for large-scale GPU training clusters.
-- assessment: Own CUDA kernel optimization for large-scale GPU training clusters.
-- relevant_citations: Own CUDA kernel optimization for large-scale GPU training clusters.
 
 ## web-keywords-hide-core-gap
 
-Review: draft.
+Review: reviewed.
 
 ```text
 Responsibilities

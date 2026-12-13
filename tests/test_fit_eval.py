@@ -348,3 +348,16 @@ def test_report_and_cli_expose_draft_status_and_reject_empty_reviewed_suite(
     monkeypatch.setattr("scripts.evaluate_fit.load_suite", lambda: reviewed)
     assert main(["--reviewed-only", "--format", "json"]) == 0
     assert json.loads(capsys.readouterr().out)["summary"]["reviewed_cases"] == 1
+
+
+def test_relocation_depends_on_candidate_context(suite: FitSuite) -> None:
+    cases = {case.id: case for case in suite.cases}
+    conditional = cases["conditional-relocation"]
+    blocked = cases["confirmed-location-blocker"]
+    assert conditional.job_text == blocked.job_text
+    assert conditional.requirements == blocked.requirements
+    assert conditional.candidate_context != blocked.candidate_context
+    assert conditional.expected.signal == "strong_fit"
+    assert conditional.expected.needs_review
+    assert "salary" in conditional.expected.unknowns
+    assert blocked.expected.signal == "poor_fit"
