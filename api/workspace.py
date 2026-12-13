@@ -39,14 +39,22 @@ def resolve_backend(
     if not payload.reviewed_facts and not payload.profile_version:
         return backend
     corpus = backend.load_corpus(profile).copy()
+    seen = {item.claim.casefold() for item in corpus}
     for index, fact in enumerate(payload.reviewed_facts, 1):
+        locator = f"Accepted fact {index}"
+        claim = fact
+        if fact.startswith("Job conversation · ") and "\n" in fact:
+            locator, claim = fact.split("\n", 1)
+        if not claim.strip() or claim.casefold() in seen:
+            continue
+        seen.add(claim.casefold())
         corpus.append(
             CandidateEvidence(
                 id="draft-" + hashlib.sha256(fact.encode()).hexdigest(),
-                claim=fact,
-                skill_tags=detect_skills(fact),
+                claim=claim,
+                skill_tags=detect_skills(claim),
                 source="Reviewed local draft",
-                source_locator=f"Accepted fact {index}",
+                source_locator=locator,
                 visibility="private",
             )
         )

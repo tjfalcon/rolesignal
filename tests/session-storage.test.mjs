@@ -85,3 +85,22 @@ test('job explanations cite the focused row and never turn messages into facts',
   assert.match(explain(empty,'gap?').answer,/No decisive/);
   assert.match(explain(empty,'Summary').answer,/provide/);
 });
+
+import { propose, compareRuns } from '../src/lib/job-chat.ts';
+
+test('reusable contributions require context and review, then show status and citation changes', () => {
+  assert.ok(propose('multiple','I wrote code').question);
+  assert.ok(propose('Atlas','I would use Rust').question);
+  assert.ok(propose('Atlas','I wrote ' + 'x'.repeat(499)).question);
+  const {fact} = propose('Atlas','I wrote Rust services');
+  assert.equal(fact, 'Job conversation · Atlas\nI wrote Rust services');
+  const once = acceptFact([], fact);
+  assert.equal(acceptFact(once, fact), once);
+  const before = {decision:{signal:'poor_fit'}, requirements:[{id:'1',text:'Build Rust services'}],
+    assessments:[{requirement_id:'1',status:'missing',evidence_ids:[]}],evidence:[]};
+  const after = {...before, decision:{signal:'strong_fit'}, assessments:[{requirement_id:'1',status:'supported',evidence_ids:['r']}],evidence:[{id:'r',source_locator:'Atlas'}]};
+  assert.deepEqual(compareRuns(before,after).changes[0].sources, ['Atlas']);
+  assert.deepEqual(compareRuns(after,after).changes, []);
+  assert.equal(compareRuns({...before,requirements:[]},after).changes[0].from,'absent');
+  assert.equal(compareRuns(before,{...after,requirements:[]}).changes[0].to,'absent');
+});

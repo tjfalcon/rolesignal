@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import type { FitAnalysis } from "./analyzer";
-import { explain, type Exchange, type Route } from "@/lib/job-chat";
+import { explain, propose, type Exchange, type Route } from "@/lib/job-chat";
 import { readSession, saveSession } from "@/lib/session";
 
-export default function JobChat({analysis, origin, useAI, onCost}: {
+export default function JobChat({analysis, origin, useAI, onCost, onAccept, disabled}: {
+  onAccept?: (fact: string) => string; disabled: boolean;
   analysis: FitAnalysis; origin: string; useAI: boolean; onCost: (cost: number) => void;
 }) {
   const key = "job-chat:" + analysis.analysis_id;
@@ -13,6 +14,12 @@ export default function JobChat({analysis, origin, useAI, onCost}: {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState("");
+
+  const [project, setProject] = useState("");
+  const [statement, setStatement] = useState("");
+  const [review, setReview] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const proposal = propose(project, statement);
 
   async function ask(question: string) {
     if (busy || !question.trim()) return;
@@ -62,5 +69,34 @@ export default function JobChat({analysis, origin, useAI, onCost}: {
       <div className="discussionActions"><button className="analyze" disabled={busy || !input.trim()}>
         {busy ? "Checking…" : "Ask"}</button><small>{mode}</small></div>
     </form>
+    <details>
+      <summary className="discussButton">Add missing experience</summary>
+      <p className="discussionHelp">Only add your own experience. Employer details and hypotheticals belong in job notes.</p>
+      {!onAccept && <p>Sanitized preview only. Saving corrections requires the local workspace.</p>}
+      <fieldset className="localDraft" disabled={disabled}>
+        <legend>Review a contribution</legend>
+        <label>Project or employer
+          <input maxLength={100} value={project} onChange={e => {setProject(e.target.value); setReview(false); setFeedback("");}} />
+        </label>
+        <label>What did you personally deliver?
+          <textarea value={statement} maxLength={460} onChange={e => {setStatement(e.target.value); setReview(false); setFeedback("");}}/>
+        </label>
+        <button className="discussButton" onClick={() => setReview(true)}>Propose correction</button>
+        {review && <div aria-live="polite">
+          {proposal.question ? <p>{proposal.question}</p> : <>
+            <p>Proposed reusable evidence</p>
+            <blockquote style={{whiteSpace:"pre-line",overflowWrap:"anywhere"}}>{proposal.fact}</blockquote>
+            {useAI && <p>Rerunning with AI sends the reviewed claim to OpenAI.</p>}
+            <button className="analyze" disabled={!onAccept} onClick={() => {
+              if (proposal.fact && onAccept) setFeedback(onAccept(proposal.fact));
+            }}>Accept into draft and rerun</button>
+            <button className="discussButton" onClick={() => {
+              setReview(false); setStatement(""); setProject(""); setFeedback("Discarded. No evidence changed.");
+            }}>Discard proposal</button>
+          </>}
+        </div>}
+        <p role="status">{feedback}</p>
+      </fieldset>
+    </details>
   </details>;
 }
