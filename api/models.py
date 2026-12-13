@@ -181,7 +181,9 @@ class AnalyzeRequest(BaseModel):
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     ] = Field(default_factory=list, max_length=30)
     profile_version: str | None = Field(default=None, pattern="^[0-9a-f]{64}$")
-    job_text: str = Field(min_length=80, max_length=30_000)
+    job_text: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30_000)
+    ]
     candidate_profile_id: str = Field(
         default="demo-thomas", pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=80
     )

@@ -14,7 +14,10 @@ with draft** uses a copy of the evidence. The normal Analyze button uses the act
 profile. Under Discuss this job, choose Add missing experience to review a project claim.
 Accepting reruns the same job with a draft. Only the separate local default action changes
 future analyses for this browser session. Draft analysis uses local retrieval. Disable AI review and avoid discussions to
-keep evidence off external AI services. No raw files are accepted.
+keep evidence off external AI services. Review imported job text before analyzing. TXT is read in the browser. Local PDF and
+DOCX extraction requires updated Python dependencies and the loopback API. Original bytes
+are discarded after processing. Limits are 2 MB, 30 PDF pages and 30,000 extracted characters.
+Scanned files need OCR before import.
 
 The development UI retains up to ten prior runs and a shared draft of up to 30 facts in
 browser storage with the existing eight-hour idle expiry. Select a run to recover its posting,

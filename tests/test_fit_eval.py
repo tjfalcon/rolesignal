@@ -125,11 +125,11 @@ def test_real_baseline_keeps_absence_of_verdict_distinct_from_good_predictions(
     results = run_baseline(suite)
     assert results == run_baseline(suite)
     summary = summarize(results)
-    assert summary["decision_count"] == len(suite.cases) - 1
+    assert summary["decision_count"] == len(suite.cases)
     assert summary["reviewed_cases"] == sum(
         case.review.status == "reviewed" for case in suite.cases
     )
-    assert summary["missing_decision_case_ids"] == ["short-blurb"]
+    assert summary["missing_decision_case_ids"] == []
     assert summary["false_positive_strong_case_ids"] == []
     assert summary["false_negative_poor_case_ids"] == []
     for result in results:
@@ -140,7 +140,7 @@ def test_real_baseline_keeps_absence_of_verdict_distinct_from_good_predictions(
     assert all(result.checks.get("assessment_completeness", True) for result in results)
     assert all(result.checks.get("requirement_provenance", True) for result in results)
     rejected = [r.case_id for r in results if r.input_error]
-    assert rejected == ["short-blurb"]
+    assert rejected == []
 
 
 def test_evaluation_matches_the_public_api_contract(
@@ -169,8 +169,6 @@ def test_evaluation_matches_the_public_api_contract(
 
 def test_decision_comparison_scores_signal_reason_gap_and_unknowns(suite: FitSuite) -> None:
     for case in suite.cases:
-        if len(case.job_text) < 80:
-            continue
         result = evaluate_case(case, analyze(case), case.expected)
         assert all(result.decision_checks.values())
 
@@ -328,15 +326,15 @@ def test_report_and_cli_expose_draft_status_and_reject_empty_reviewed_suite(
     monkeypatch.setattr("scripts.evaluate_fit.load_suite", lambda: suite)
     report = markdown_report(suite, run_baseline(suite))
     assert f"Reviewed cases: 0/{len(suite.cases)}" in report
-    assert "Input rejected" in report
-    assert "No requirement checks ran." in report
+    assert "Input rejected" not in report
+    assert "insufficient_information" in report
     assert "Observed requirements:" in report
     assert "(evidence: cb-platform-lead)" in report
     assert "Synthetic scenario context" in report
-    assert "unavailable" in report
+    assert "| unavailable |" not in report
     assert main(["--format", "json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["summary"]["decision_count"] == len(suite.cases) - 1
+    assert payload["summary"]["decision_count"] == len(suite.cases)
     assert main([]) == 0
     assert capsys.readouterr().out == report
     with pytest.raises(SystemExit) as error:

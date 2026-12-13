@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import time
 import uuid
 from pathlib import Path
@@ -129,6 +130,17 @@ def analyze_job(
         active_backend = active_backend.prepare(profile_id)
     corpus = active_backend.load_corpus(profile_id)
     sections, requirements = parse_job_requirements(job_text)
+    incomplete = len(job_text.strip()) < 80 and not any(
+        r.normalized_skills
+        or re.search(
+            r"\b(build|develop|manage|operate|design|own|maintain|lead|create|deliver|implement|require[ds])\b",
+            r.text,
+            re.I,
+        )
+        for r in requirements
+    )
+    if incomplete:
+        requirements = []
     assessments = [
         assess(requirement, corpus, active_backend, profile_id) for requirement in requirements
     ]
@@ -136,7 +148,11 @@ def analyze_job(
     ai_completed = False
     validation_warnings = 0
     review_note = "Rules-based review uses lexical retrieval, not semantic model reasoning."
-    if reviewer is not None:
+    if incomplete:
+        review_note = (
+            "Add the main duties and essential qualifications for a more useful assessment."
+        )
+    elif reviewer is not None:
         try:
             review_result = reviewer.review(sections, corpus)
             requirements, assessments, validation_warnings = validate_review_items(

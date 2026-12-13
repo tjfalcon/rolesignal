@@ -22,10 +22,8 @@ class DraftBackend(LocalRetrievalBackend):
         return self.corpus.copy()
 
 
-def resolve_backend(
-    request: Request, payload: AnalyzeRequest, backend: RetrievalBackend
-) -> RetrievalBackend:
-    if payload.reviewed_facts and (
+def require_local(request: Request) -> None:
+    if (
         os.getenv("ROLESIGNAL_LOCAL_DRAFTS") != "1"
         or os.getenv("VERCEL")
         or not request.client
@@ -33,6 +31,13 @@ def resolve_backend(
         or request.url.hostname not in {"localhost", "127.0.0.1", "::1"}
     ):
         raise HTTPException(403, "Draft analysis requires an enabled local workspace.")
+
+
+def resolve_backend(
+    request: Request, payload: AnalyzeRequest, backend: RetrievalBackend
+) -> RetrievalBackend:
+    if payload.reviewed_facts:
+        require_local(request)
     profile = payload.candidate_profile_id
     if isinstance(backend, FallbackRetrievalBackend):
         backend = backend.prepare(profile)
