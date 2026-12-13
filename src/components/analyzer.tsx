@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import JobChat from "@/components/job-chat";
 import ItemDiscussion, { ItemUpdate } from "@/components/item-discussion";
 import { acceptFact, rememberRun, readSession, saveSession, touchSessions } from "@/lib/session";
 
@@ -47,7 +48,7 @@ interface Finding {
   evidence_ids: string[];
 }
 
-interface FitAnalysis {
+export interface FitAnalysis {
   direction?: string;
   attendance?: string;
   decision?: {
@@ -364,6 +365,8 @@ export default function Analyzer() {
               </details>
               <p>{decision.what_would_change}</p>
             </section>}
+            {decision && <JobChat key={analysis.analysis_id} analysis={analysis} origin={API_ORIGIN} useAI={useAI}
+              onCost={cost => { if (generation.current === analysis.analysis_id) setDiscussionCost(c => c + cost); }} />}
             <div className="scorecard">
               <span className="reviewStatus">{analysis.metrics.analysis_method === "ai"
                 ? `AI review completed · ${analysis.metrics.model === "gpt-6.1-terra" ? "Terra" : "Luna"}${analysis.metrics.validation_warnings ? " · source review needed" : ""}`
