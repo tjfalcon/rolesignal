@@ -271,6 +271,12 @@ class HealthResponse(BaseModel):
 
 
 class JobQuestion(BaseModel):
+    signal: FitSignal | None = None
+    focus: str = Field(default="", max_length=2000)
+    prior_answer: str = Field(default="", max_length=3000)
+    related_evidence: list[Annotated[str, StringConstraints(max_length=1000)]] = Field(
+        default_factory=list, max_length=3
+    )
     questions: list[
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1500)]
     ] = Field(min_length=1, max_length=5)
@@ -278,5 +284,7 @@ class JobQuestion(BaseModel):
 
 
 class JobTopic(BaseModel):
+    follow_up: str | None = None
+    response_kind: Literal["question", "experience", "gap_confirmed", "training"] = "question"
     topic: Literal["summary", "fit", "gap", "constraints", "evidence"]
     requirement_index: int | None

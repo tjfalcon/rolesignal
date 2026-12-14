@@ -116,7 +116,22 @@ def test_job_topic_bounds_and_fallback(sdk: MagicMock, monkeypatch: pytest.Monke
     response = sdk.return_value.responses.parse.return_value
     response.output_parsed = JobTopic(topic="evidence", requirement_index=90)
     reply = client.post("/v1/job-topic", json=data).json()
-    assert reply["route"] == {"topic": "evidence", "requirement_index": None}
+    assert reply["route"]["topic"] == "evidence"
+    assert reply["route"]["requirement_index"] is None
+    response.output_parsed = JobTopic(
+        topic="gap",
+        requirement_index=0,
+        response_kind="gap_confirmed",
+        follow_up="Would you consider a training project?",
+    )
+    answer = client.post(
+        "/v1/job-topic",
+        json={**data, "focus": "Build dashboards", "questions": ["No, I have not done that."]},
+    ).json()
+    assert answer["route"]["follow_up"] == "Would you consider a training project?"
+    assert "Build dashboards" in sdk.return_value.responses.parse.call_args.kwargs["input"]
+    response.output_parsed.follow_up = "You have ten years of experience."
+    assert client.post("/v1/job-topic", json=data).json()["route"]["follow_up"] is None
     assert reply["model"] == "gpt-6-luna"
     assert reply["estimated_cost_usd"] > 0
     sdk.return_value.responses.parse.side_effect = RuntimeError("offline")
