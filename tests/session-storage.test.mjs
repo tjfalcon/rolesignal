@@ -187,3 +187,25 @@ test('technology review preserves qualifiers, empty levels, quoted fields and ro
   const tab = [header.replaceAll(',','\t'), ...Array.from({length:45},(_,i)=>'Category\tSkill '+i+'\t3+\t\t')];
   assert.equal(parseTable(tab.join('\n')).length,45);
 });
+
+import { coachingContext } from '../src/lib/job-chat.ts';
+
+test('coaching explores missing experience, then training without changing the assessment', () => {
+  const text = 'Required: six years operating production databases.';
+  const job = {decision:{signal:'stretch',top_gap:{requirement_texts:[text]}},
+    requirements:[{id:'r',text}],assessments:[{requirement_id:'r',status:'adjacent',evidence_ids:['a']}],
+    evidence:[{id:'a',claim:'Built a prototype.'},{id:'b',claim:'Unrelated work'}]};
+  const original = structuredClone(job);
+  const context = coachingContext(job);
+  assert.match(context.opening,/stretch.*production databases.*missing/);
+  assert.deepEqual(context.related_evidence,['Built a prototype.']);
+  const reply = explain(job,'No, just the prototype.');
+  assert.match(reply.answer,/training/);
+  assert.match(explain(job,'I plan to take a course.',reply.focus).answer,/completed work/);
+  assert.match(explain(job,'Yes, I did.',reply.focus).answer,/project/);
+  assert.equal(propose('Atlas','I will take a course').fact,undefined);
+  const route = {response_kind:'experience',topic:'gap',requirement_index:0,
+    follow_up:'How long did you operate those databases?'};
+  assert.match(explain(job,'Four for a client',reply.focus,route).answer,/How long/);
+  assert.deepEqual(job,original);
+});

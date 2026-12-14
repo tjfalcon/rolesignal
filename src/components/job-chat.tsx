@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { FitAnalysis } from "./analyzer";
-import { explain, propose, type Exchange, type Route } from "@/lib/job-chat";
+import { coachingContext, explain, propose, type Exchange, type Route } from "@/lib/job-chat";
 import { readSession, saveSession } from "@/lib/session";
 
 export default function JobChat({analysis, origin, useAI, onCost, onAccept, disabled}: {
@@ -21,6 +21,7 @@ export default function JobChat({analysis, origin, useAI, onCost, onAccept, disa
   const [feedback, setFeedback] = useState("");
   const proposal = propose(project, statement);
 
+  const {opening,...context} = coachingContext(analysis, turns.at(-1));
   async function ask(question: string) {
     if (busy || !question.trim()) return;
     setBusy(true);
@@ -29,7 +30,7 @@ export default function JobChat({analysis, origin, useAI, onCost, onAccept, disa
       try {
         const response = await fetch(origin + "/v1/job-topic", {
           method: "POST", headers: {"Content-Type":"application/json"},
-          body: JSON.stringify({ questions: [...turns.slice(-4).map(t => t.question), question],
+          body: JSON.stringify({ ...context, prior_answer:(turns.at(-1)?.answer ?? opening).slice(-3000), questions: [...turns.slice(-4).map(t => t.question), question],
             requirements: analysis.requirements.map(r => r.text) }),
           signal: AbortSignal.timeout(45000),
         });
@@ -44,25 +45,26 @@ export default function JobChat({analysis, origin, useAI, onCost, onAccept, disa
     const next = [...turns, reply].slice(-30);
     setTurns(next);
     saveSession(key, next);
-    setMode(route ? "AI selected the topic" : useAI ? "AI unavailable · local answer" : "Local answer");
+    setMode(route ? "AI-assisted discussion" : useAI ? "AI unavailable · local answer" : "Local answer");
     setInput("");
     setBusy(false);
   }
 
   return <details className="discussionBody">
     <summary className="discussButton">Discuss this job</summary>
-    <p className="discussionHelp">Answers use this analysis. {useAI && "AI review sends recent questions and job requirements to OpenAI to select the topic."}</p>
+    <p className="discussionHelp">Answers use this analysis. {useAI && "AI review sends recent questions, the last answer, requirements and relevant evidence to OpenAI for follow-ups."}</p>
     <div className="discussionActions">
       {["Summarize the role", "Why this fit?", "Biggest gap?", "Unknowns?"].map(q =>
         <button className="discussButton" key={q} disabled={busy} onClick={() => ask(q)}>{q}</button>)}
     </div>
     <div className="discussionTurns" role="log">
+      {!turns.length && opening && <p>{opening}</p>}
       {turns.map((turn, i) => <div key={i} style={{overflowWrap:"anywhere"}}>
         <strong>{turn.question}</strong><p style={{whiteSpace:"pre-line"}}>{turn.answer}</p>
       </div>)}
     </div>
     <form onSubmit={event => { event.preventDefault(); void ask(input.trim()); }}>
-      <label>Ask about this job
+      <label>Ask about this job or reply
         <textarea style={{minHeight:80}} maxLength={1500} value={input} disabled={busy}
           onChange={e => setInput(e.target.value)} />
       </label>

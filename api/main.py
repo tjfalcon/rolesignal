@@ -432,7 +432,7 @@ def activate_resume_version(
 
 @app.post("/v1/job-topic")
 def job_topic(question: JobQuestion) -> dict[str, object]:
-    """Only select references. The client renders claims from its pinned analysis."""
+    """Select references and a coaching question. Claims stay pinned to the analysis."""
     if not os.getenv("OPENAI_API_KEY"):
         return {"route": None}
     with ai_request_slot():
@@ -442,6 +442,15 @@ def job_topic(question: JobQuestion) -> dict[str, object]:
         except Exception as error:
             logger.warning("Job topic fallback: %s", type(error).__name__)
             return {"route": None}
+    if route.follow_up:
+        prompt = route.follow_up.strip()
+        if (
+            len(prompt) > 300
+            or not prompt.endswith("?")
+            or prompt.count("?") != 1
+            or any(marker in prompt.lower() for marker in ("http", "www.", "\n", "://"))
+        ):
+            route.follow_up = None
     index = route.requirement_index
     if index is not None and not 0 <= index < len(question.requirements):
         route.requirement_index = None
